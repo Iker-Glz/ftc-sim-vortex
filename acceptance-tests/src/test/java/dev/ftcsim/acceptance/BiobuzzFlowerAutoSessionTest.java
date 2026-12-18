@@ -66,7 +66,7 @@ class BiobuzzFlowerAutoSessionTest {
             for (int id = bottom; id < bottom + 4; id++) {
                 if (session.world().hasPiece(id)) {
                     BodyPose loose = session.world().bodyPose(id);
-                    assertTrue(Math.hypot(loose.x() - 23.39 * 0.0254, loose.y() + 69.52 * 0.0254) > 0.062,
+                    assertTrue(Math.hypot(loose.x() - 23.39 * 0.0254, loose.y() + 68.105 * 0.0254) > 0.062,
                             "staged POLLEN " + id + " still in FLOWER at " + loose.position());
                 } else {
                     collected++;

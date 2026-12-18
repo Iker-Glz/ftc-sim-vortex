@@ -151,6 +151,9 @@ public final class RobotRig {
         for (RobotSpec.ColorSensor sensor : spec.colorSensors()) {
             wiring.colorSensor(sensor.name(), sensor.hubAddress(), sensor.bus());
         }
+        for (RobotSpec.DigitalSensor sensor : spec.digitalSensors()) {
+            wiring.digital(sensor.name(), sensor.hubAddress(), sensor.channel());
+        }
         if (spec.turret() != null && !spec.turret().encoders().isEmpty()) {
             wiring.sensor(HardwareDirectory.Sensor.OCTOQUAD);
         }
@@ -212,6 +215,15 @@ public final class RobotRig {
         devices.provideFieldTags(vision.tags());
         devices.provideEntities(vision.entities());
         devices.provideTurret(turretView(spec, shafts, servoPlants));
+        for (RobotSpec.DigitalSensor sensor : spec.digitalSensors()) {
+            LynxHub hub = hubs.get(sensor.hubAddress());
+            if (hub == null) {
+                throw new RobotException("digital sensor " + sensor.name() + " is on hub " + sensor.hubAddress() + ", which the robot does not declare");
+            }
+            BeamSwitch beam = new BeamSwitch(sensor, view, rays);
+            devices.onStep(beam);
+            hub.digitalPort(sensor.channel()).connect(beam);
+        }
         CameraRack cameras = sensors(spec, parent, hubs, devices, vision.noiseSeed());
         return new RobotRig(
                 spec, bus, Collections.unmodifiableMap(hubs), wiring.build(), cameras, chassis, view, bodySource, chassisConfig,
@@ -265,7 +277,7 @@ public final class RobotRig {
                         }
                     }
                 }
-                return turret.yawRadians(sum / names.size());
+                return turret.aim().yawRateRadPerSec(sum / names.size());
             }
 
             @Override
@@ -505,18 +517,20 @@ public final class RobotRig {
     }
 
     void moveColibriPlate(PhysicsWorld world) {
-        if (chassis == null || colibriServos.isEmpty()) {
+        RobotSpec.Plate plate = spec.joints().plate();
+        if (chassis == null || colibriServos.isEmpty() || plate == null) {
             return;
         }
-        // Above the CAD's 60-degree stowed pose the linkage rests out of the launcher's way, not behind the turret.
-        double angle = Math.min(colibriAngle(), Math.toRadians(60.0));
+        double angle = Math.min(colibriAngle(), plate.maxRadians());
         if (colibriPlate == null) {
-            // The print spans the two CAD noses. Its depth and thickness are estimates, in metres.
-            colibriPlate = world.addHingedPlate(chassisEntityId, new Vector3(0.015, 0.212, 0.004),
-                    new Vector3(0.0225, 0, -0.1034), new Vector3(0.3311, 0, -0.0700), angle);
+            colibriPlate = world.addHingedPlate(chassisEntityId, vector(plate.halfExtents()), vector(plate.pivot()), vector(plate.offset()), angle);
         } else {
             colibriPlate.accept(angle);
         }
+    }
+
+    private static Vector3 vector(Vec3 v) {
+        return new Vector3(v.x(), v.y(), v.z());
     }
 
     private double servoJointAngle(RobotSpec.ServoJoint joint) {

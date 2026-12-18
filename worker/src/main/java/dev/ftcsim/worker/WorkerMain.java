@@ -3,6 +3,7 @@ package dev.ftcsim.worker;
 import dev.ftcsim.game.biobuzz.BiobuzzField;
 import dev.ftcsim.game.decode.DecodeField;
 import dev.ftcsim.link.WorkerEnvironment;
+import dev.ftcsim.simulator.robot.RobotProfiles;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -103,9 +104,12 @@ public final class WorkerMain {
         return List.of(new DirectoryProgramResolver(), new PreparedProgramResolver(simulator));
     }
 
-    /** The fields a request may name. */
-    private static FieldRegistry fields() {
-        return new FieldRegistry().register("decode", DecodeField::new).register("biobuzz", BiobuzzField::new);
+    /** The fields a request may name; Vortex's is BIOBUZZ's field with Vortex 23481's robot on it. */
+    static FieldRegistry fields() {
+        return new FieldRegistry()
+                .register("decode", DecodeField::new)
+                .register("biobuzz", BiobuzzField::new)
+                .register(RobotProfiles.VORTEX_FIELD, "BIOBUZZ presented by RTX (2026-27), Vortex 23481 robot", BiobuzzField::new);
     }
 
     private static int port(String[] args) {

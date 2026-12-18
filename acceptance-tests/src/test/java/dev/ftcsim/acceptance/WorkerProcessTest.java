@@ -90,14 +90,17 @@ class WorkerProcessTest {
             // The worker tells what can be asked for as soon as it has connected, whether or not a listener was there yet.
             waitFor(() -> !ui.catalogues.isEmpty(), "the catalogue");
             Catalogue catalogue = ui.catalogues.get(0);
-            assertEquals(List.of("none", "decode", "biobuzz"), catalogue.fields().stream().map(FieldChoice::id).toList());
+            // vortex is BIOBUZZ's field again, with Vortex 23481's robot on it.
+            assertEquals(List.of("none", "decode", "biobuzz", "vortex"), catalogue.fields().stream().map(FieldChoice::id).toList());
             assertTrue(catalogue.fields().get(0).startPoses().isEmpty(), "a bare floor offers no start pose");
-            for (FieldChoice game : catalogue.fields().subList(1, 3)) {
+            for (FieldChoice game : catalogue.fields().subList(1, 4)) {
                 assertFalse(game.displayName().isBlank(), game.id());
                 assertFalse(game.startPoses().isEmpty(), game.id() + " offers start poses");
             }
             assertFalse(catalogue.fields().get(1).humanActions().isEmpty(), "DECODE offers human actions");
             assertTrue(catalogue.fields().get(2).humanActions().isEmpty(), "BIOBUZZ needs no human-action buttons");
+            assertEquals(catalogue.fields().get(2).startPoses(), catalogue.fields().get(3).startPoses(), "Vortex's is BIOBUZZ's field");
+            assertTrue(catalogue.fields().get(3).displayName().contains("Vortex 23481"), catalogue.fields().get(3).displayName());
 
             // A request that cannot be met is a failure the UI can read, and the worker goes on.
             link.open(new SessionRequest(programFolder().resolve("gone").toString(), "none", Alliance.RED, 1L, 0, 0, 0, 1.0));

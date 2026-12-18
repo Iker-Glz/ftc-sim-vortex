@@ -243,6 +243,23 @@ class MechanismsTest {
     }
 
     @Test
+    void aTurretOnPositionalServosShootsTheLaunchersWayAtItsZeroAngleAndTurnsFromThere() {
+        // Servos that face the launcher its own way at 150 degrees of their travel, behind a ratio of 3.
+        LaunchSpec.Turret servos = new LaunchSpec.Turret(List.of("turret"), 3.0, 1, Math.toRadians(150.0));
+        BodyPose home = launchWith(servos, Math.toRadians(150.0));
+        assertEquals(-0.6 * 4.0, home.vx(), 0.1, "at its zero angle the turret shoots the launcher's own way");
+        assertEquals(0.0, home.vy(), 0.1);
+
+        BodyPose turned = launchWith(servos, Math.toRadians(150.0) + 1.5 * Math.PI);
+        assertEquals(0.0, turned.vx(), 0.1, "three quarters of a servo turn past the zero is a quarter turn of the turret");
+        assertEquals(-0.6 * 4.0, turned.vy(), 0.1);
+
+        assertEquals(Math.toRadians(30.0), servos.yawRadians(Math.toRadians(240.0)), 1e-12);
+        assertEquals(1.0 / 3.0, servos.yawRateRadPerSec(1.0), 1e-12, "the zero does not change how fast the turret turns");
+        assertEquals(0.0, new LaunchSpec.Turret("turret", 3.0, 1).zeroRadians(), "a motor's turret faces the launcher's way at 0");
+    }
+
+    @Test
     void theStretchOfAPathInsideATurretTurnsWithItAndTheShotLeavesFromTheMuzzleTurnedToo() {
         // The path enters at the front, rises to a point on the turret's axis (0.10, 0) and ends 0.2 m ahead of it, inside the turret.
         StorageSpec turned = new StorageSpec(

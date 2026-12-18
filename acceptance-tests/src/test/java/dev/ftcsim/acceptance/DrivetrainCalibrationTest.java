@@ -18,8 +18,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Both built-in drivetrains against the four measurements in their teams' Pedro Pathing constants: top speed forward and
- * sideways at full power, and coasting deceleration in both directions. Hornet's tuners themselves run in
+ * The built-in drivetrains against the four measurements in their teams' Pedro Pathing constants: top speed forward and
+ * sideways at full power, and coasting deceleration in both directions. Vortex's come from Pedro's Foresight tuner
+ * ({@code maxAchievableForwardVelocity}, {@code maxAchievableStrafeVelocity}, {@code naturalForwardDeceleration},
+ * {@code naturalStrafeDeceleration}), the others' from Pedro Pathing 1.x's. Hornet's tuners themselves run in
  * {@link HornetBringupTest#pedrosOwnTunersMeasureTheSimulatedDrivetrain}, which needs Hornet's package; here the same
  * measurements are taken straight from the chassis, with the exact speed instead of what the odometry reports.
  */
@@ -30,7 +32,6 @@ class DrivetrainCalibrationTest {
     private static final double TOLERANCE = 0.05;
     private static final double RUN_INCHES = 48;
     private static final double COAST_FROM_INCHES_PER_SECOND = 30;
-    private static final double COAST_TO_INCHES_PER_SECOND = 0.1;
 
     /** The simulated robot alone on a floor, at the origin facing +X, its motors driven the way a hub drives them. */
     private static final class Run implements AutoCloseable {
@@ -98,9 +99,10 @@ class DrivetrainCalibrationTest {
 
     /**
      * What the zero power acceleration tuners report: the robot runs at full power until it passes 30 inches per
-     * second, its motors float, and the mean acceleration is taken until it is slower than 0.1 inch per second.
+     * second, its motors float, and the mean acceleration is taken until it is slower than {@code stopInchesPerSecond}:
+     * 0.1 inch per second for Pedro Pathing 1.x's tuner, 1 inch per second for the Foresight tuner's natural deceleration.
      */
-    private double zeroPowerAcceleration(String field, boolean sideways) {
+    private double zeroPowerAcceleration(String field, boolean sideways, double stopInchesPerSecond) {
         try (Run run = new Run(RobotProfiles.forField(field), sideways)) {
             while (run.speed() <= COAST_FROM_INCHES_PER_SECOND) {
                 run.step();
@@ -108,7 +110,7 @@ class DrivetrainCalibrationTest {
             double fromSpeed = run.speed();
             double fromSeconds = run.seconds();
             run.floatMotors();
-            while (run.speed() >= COAST_TO_INCHES_PER_SECOND) {
+            while (run.speed() >= stopInchesPerSecond) {
                 run.step();
             }
             return (run.speed() - fromSpeed) / (run.seconds() - fromSeconds);
@@ -121,27 +123,27 @@ class DrivetrainCalibrationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"decode, 76.84", "biobuzz, 83.62"})
+    @CsvSource({"decode, 76.84", "biobuzz, 83.62", "vortex, 78.83453905008767"})
     void theTopSpeedForwardIsWhatPedrosTunerMeasuredOnTheRealRobot(String field, double measured) {
         assertWithinTolerance(field, measured, velocity(field, false));
     }
 
     @ParameterizedTest
-    @CsvSource({"decode, 58.91", "biobuzz, 65.56"})
+    @CsvSource({"decode, 58.91", "biobuzz, 65.56", "vortex, 62.47587496621636"})
     void theTopSpeedSidewaysIsWhatPedrosTunerMeasuredOnTheRealRobot(String field, double measured) {
         assertWithinTolerance(field, measured, velocity(field, true));
     }
 
     @ParameterizedTest
-    @CsvSource({"decode, -32.88", "biobuzz, -29.970309689265445"})
-    void theRobotCoastingForwardSlowsAsPedrosTunerMeasuredOnTheRealRobot(String field, double measured) {
-        assertWithinTolerance(field, measured, zeroPowerAcceleration(field, false));
+    @CsvSource({"decode, -32.88, 0.1", "biobuzz, -29.970309689265445, 0.1", "vortex, -25.523907623444817, 1"})
+    void theRobotCoastingForwardSlowsAsPedrosTunerMeasuredOnTheRealRobot(String field, double measured, double stop) {
+        assertWithinTolerance(field, measured, zeroPowerAcceleration(field, false, stop));
     }
 
     @ParameterizedTest
-    @CsvSource({"decode, -72.06", "biobuzz, -62.232943481229135"})
-    void theRobotCoastingSidewaysSlowsAsPedrosTunerMeasuredOnTheRealRobot(String field, double measured) {
-        assertWithinTolerance(field, measured, zeroPowerAcceleration(field, true));
+    @CsvSource({"decode, -72.06, 0.1", "biobuzz, -62.232943481229135, 0.1", "vortex, -65.26215012477917, 1"})
+    void theRobotCoastingSidewaysSlowsAsPedrosTunerMeasuredOnTheRealRobot(String field, double measured, double stop) {
+        assertWithinTolerance(field, measured, zeroPowerAcceleration(field, true, stop));
     }
 
     /**

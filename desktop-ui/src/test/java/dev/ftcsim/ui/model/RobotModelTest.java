@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.ftcsim.contracts.snapshot.RobotJoint;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -135,5 +136,50 @@ class RobotModelTest {
         assertEquals(axisX, hoodLeft[0], 0.02, "after a quarter turn the hood is beside the axis, not ahead of it");
         assertTrue(hoodLeft[1] > 0.05, "and on its left: " + hoodLeft[1]);
         assertEquals(origin(ahead, turret)[2], origin(left, turret)[2], 1e-6, "the turret turns, it does not rise");
+    }
+
+    @Test
+    void theVortexModelHasAGroupForEachMechanismTheRobotTurnsAndItsTurretOnTheProfilesAxis() {
+        RobotModel vortex = RobotModel.fromResource(RobotModel.VORTEX);
+        assertNotNull(vortex, "the build carries the Vortex model");
+        assertTrue(vortex.triangles() > 10_000 && vortex.triangles() <= 30_000, "whole and light: " + vortex.triangles());
+        Set<String> seen = new HashSet<>();
+        Set<RobotJoint> joints = EnumSet.noneOf(RobotJoint.class);
+        RobotModel.Group turret = null;
+        for (RobotModel.Group group : vortex.groups()) {
+            assertTrue(group.parent() < vortex.groups().indexOf(group), group.name() + " comes after its parent");
+            assertTrue(seen.add(group.name()), "group names are unique: " + group.name());
+            if (group.joint() != null) {
+                joints.add(group.joint());
+            }
+            if (RobotModel.TURRET_JOINT.equals(group.jointName())) {
+                turret = group;
+            }
+            for (RobotModel.Chunk chunk : group.chunks()) {
+                assertEquals(chunk.vertices() * 6, chunk.positions().remaining());
+                assertEquals(chunk.triangles() * 6, chunk.indices().remaining());
+            }
+        }
+        // Vortex has no hood and no turret encoders; its stopper servo is not drawn.
+        assertEquals(EnumSet.of(RobotJoint.WHEEL_FRONT_LEFT, RobotJoint.WHEEL_FRONT_RIGHT, RobotJoint.WHEEL_REAR_LEFT,
+                RobotJoint.WHEEL_REAR_RIGHT, RobotJoint.INTAKE, RobotJoint.CONVEYOR, RobotJoint.FLYWHEEL, RobotJoint.COLIBRI_LEFT,
+                RobotJoint.COLIBRI_RIGHT), joints);
+        assertNotNull(turret, "a group turns with the turret");
+        // RobotProfiles.VORTEX_TURRET_AXIS_X and VORTEX_FLOWER_RAMP's hinge; the axles 52 mm up, under a body centred 160 mm up.
+        assertEquals(-0.02365, turret.pivot()[0], 1e-4, "the turret turns about the profile's axis");
+        assertEquals(turret, vortex.groups().get(vortex.groups().get(indexOf(vortex, "flywheel")).parent()), "the flywheel rides the turret");
+        RobotModel.Group arm = vortex.groups().get(indexOf(vortex, "colibri.left"));
+        assertEquals(0.17675, arm.pivot()[0], 1e-4, "the flower arms turn about the ramp's hinge");
+        assertEquals(-0.0157, arm.pivot()[2], 1e-4);
+        assertEquals(-0.108, vortex.groups().get(indexOf(vortex, "wheel.rr")).pivot()[2], 0.002, "the wheels stand on the floor");
+    }
+
+    private static int indexOf(RobotModel model, String name) {
+        for (int i = 0; i < model.groups().size(); i++) {
+            if (model.groups().get(i).name().equals(name)) {
+                return i;
+            }
+        }
+        throw new AssertionError("no group " + name);
     }
 }

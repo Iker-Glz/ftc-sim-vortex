@@ -87,31 +87,43 @@ public record LaunchSpec(
     }
 
     /**
-     * The motor or servo(s) that turn the launcher. Their shaft angles are zero when the session starts, which is the
-     * launcher facing along {@link LaunchSpec#direction}, and have no limit. When more than one actuator drives the
-     * turret, their shaft angles are averaged as an equal-strength approximation.
+     * The motor or servo(s) that turn the launcher. The launcher faces along {@link LaunchSpec#direction} when their shaft
+     * angle is {@code zeroRadians}: 0 for a motor or a continuous servo, whose angle is zero when the session starts, and
+     * for a positional servo the angle of the position that points it forward. The angles have no limit. When more than
+     * one actuator drives the turret, their shaft angles are averaged as an equal-strength approximation.
      *
-     * @param motors the names of the actuator(s) that turn the turret; at least one
-     * @param ratio  actuator revolutions for one turn of the turret; above 0
-     * @param sign   +1 when the actuator turning forward turns the turret to the left (counter-clockwise seen from above)
+     * @param motors      the names of the actuator(s) that turn the turret; at least one
+     * @param ratio       actuator revolutions for one turn of the turret; above 0
+     * @param sign        +1 when the actuator turning forward turns the turret to the left (counter-clockwise seen from above)
+     * @param zeroRadians the shaft angle at which the launcher faces along its direction
      */
-    public record Turret(List<String> motors, double ratio, int sign) {
+    public record Turret(List<String> motors, double ratio, int sign, double zeroRadians) {
         public Turret {
             motors = List.copyOf(motors);
-            if (motors.isEmpty() || !(ratio > 0) || Math.abs(sign) != 1) {
+            if (motors.isEmpty() || !(ratio > 0) || Math.abs(sign) != 1 || !Double.isFinite(zeroRadians)) {
                 throw new IllegalArgumentException(
-                        "a turret needs at least one actuator, a gear ratio above 0 and a sign of 1 or -1: " + motors);
+                        "a turret needs at least one actuator, a gear ratio above 0, a sign of 1 or -1 and a finite zero: " + motors);
             }
         }
 
-        /** A turret turned by a single motor or servo. */
-        public Turret(String motor, double ratio, int sign) {
-            this(List.of(motor), ratio, sign);
+        /** A turret that faces along the launcher's direction with its shaft at 0. */
+        public Turret(List<String> motors, double ratio, int sign) {
+            this(motors, ratio, sign, 0.0);
         }
 
-        /** The turret's yaw, counter-clockwise from the launcher facing along its direction, when its shaft has turned {@code shaftAngleRad}. */
+        /** A turret turned by a single motor or servo, facing along the launcher's direction with its shaft at 0. */
+        public Turret(String motor, double ratio, int sign) {
+            this(List.of(motor), ratio, sign, 0.0);
+        }
+
+        /** The turret's yaw, counter-clockwise from the launcher facing along its direction, when its shaft is at {@code shaftAngleRad}. */
         public double yawRadians(double shaftAngleRad) {
-            return sign * shaftAngleRad / ratio;
+            return sign * (shaftAngleRad - zeroRadians) / ratio;
+        }
+
+        /** How fast the turret turns, counter-clockwise, when its shaft turns at {@code shaftRadPerSec}. */
+        public double yawRateRadPerSec(double shaftRadPerSec) {
+            return sign * shaftRadPerSec / ratio;
         }
 
         /** The turret's yaw from its actuators, averaged when more than one drives the same turret. */

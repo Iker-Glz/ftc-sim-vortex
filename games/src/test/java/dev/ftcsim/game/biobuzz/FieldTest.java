@@ -52,7 +52,7 @@ class FieldTest {
     }
 
     @Test
-    void allFourInnerWallFacesAreSeventyTwoInchesFromCenter() {
+    void allFourInnerWallFacesAreWhereTheFieldCadsRailsAre() {
         List<Solid> walls = FieldGeometry.colliderGroups().stream().flatMap(group -> group.solids().stream())
                 .filter(solid -> solid.name().startsWith("perimeter wall")).toList();
         assertEquals(4, walls.size());
@@ -60,7 +60,11 @@ class FieldTest {
             Shape.Box box = (Shape.Box) wall.shape();
             boolean alongX = wall.name().endsWith("X");
             double face = alongX ? Math.abs(wall.pose().x()) - box.halfX() : Math.abs(wall.pose().y()) - box.halfY();
-            assertEquals(in(72), face, 1e-9, wall.name());
+            assertEquals(in(141.17 / 2), face, 1e-9, wall.name());
+        }
+        // The FLOWERS keep their clearance from their walls, so they stand where the CAD has them: 68.04 in from the centre.
+        for (FlowerModel.Site site : FlowerModel.SITES) {
+            assertEquals(68.04, Math.max(Math.abs(site.axisX()), Math.abs(site.axisY())), 0.1, site.toString());
         }
     }
 

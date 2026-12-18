@@ -18,6 +18,9 @@ public record RobotInfo(
     /** The picture of the BIOBUZZ robot: a chassis with a turret on it, which is a body of its own in the snapshot. */
     public static final String BIOBUZZ_MODEL = "biobuzz";
 
+    /** The picture of Vortex 23481's robot, which also has a turret. */
+    public static final String VORTEX_MODEL = "vortex";
+
     public RobotInfo {
         motors = List.copyOf(motors);
         servos = List.copyOf(servos);

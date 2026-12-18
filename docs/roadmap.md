@@ -4,7 +4,7 @@ What FTC-Sim does not do yet and where to begin; for the product owner and anyon
 
 ## Left out on purpose
 
-Do not build these unless the product owner asks ([decisions](architecture/decisions.md)): recording and replaying runs; robot description files and a robot editor (the two robots are built in); air drag; a Rust or other native sidecar; foul and ranking-point rules; an opposing or second robot; macOS or Linux; features for other seasons; mechanisms that push on the chassis.
+Do not build these unless the product owner asks ([decisions](architecture/decisions.md)): recording and replaying runs; robot description files and a robot editor (the robots are built in); air drag; a Rust or other native sidecar; foul and ranking-point rules; an opposing or second robot; macOS or Linux; features for other seasons; mechanisms that push on the chassis.
 
 ## Cannot run yet
 

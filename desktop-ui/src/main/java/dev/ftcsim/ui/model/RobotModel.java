@@ -20,6 +20,9 @@ public final class RobotModel {
     /** The resource of the BIOBUZZ robot's model. */
     public static final String BIOBUZZ = "/dev/ftcsim/ui/model/biobuzz.model";
 
+    /** The resource of Vortex 23481's robot's model. */
+    public static final String VORTEX = "/dev/ftcsim/ui/model/vortex.model";
+
     /** The joint that is the turret's yaw rather than one of {@link RobotJoint}. */
     public static final String TURRET_JOINT = "turret";
 

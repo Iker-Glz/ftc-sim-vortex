@@ -108,7 +108,7 @@ The dependency rules are code: the `moduleRules` block of the root `build.gradle
 ## Glossary
 
 - **Catalogue:** what a `SessionRequest` may name (fields, start poses, human actions).
-- **Profile:** one of the two built-in robots, Hornet's and BIOBUZZ's, built directly into a `RobotSpec` by `RobotProfiles` ([../robots/fixed-robots.md](../robots/fixed-robots.md)).
+- **Profile:** one of the built-in robots, Hornet's, BIOBUZZ's and Vortex 23481's, built directly into a `RobotSpec` by `RobotProfiles` ([../robots/fixed-robots.md](../robots/fixed-robots.md)).
 - **Piece:** a game element (ARTIFACT, POLLEN, NECTAR) with exactly one owner: free body, carried by a storage, or in a reserve.
 - **Problem:** a condition the session reports (a robot thread that would not end, a declined network request, a runaway thread).
 - **RHSP:** the REV Hub Serial Protocol the SDK speaks to its hubs.

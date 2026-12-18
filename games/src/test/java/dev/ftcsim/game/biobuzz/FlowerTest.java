@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class FlowerTest {
 
-    /** The FLOWER on the red wall nearest the audience: axis at X = 23.39 in, Y = -69.52 in, the wall behind it at -Y. */
+    /** The FLOWER on the red wall nearest the audience: axis at X = 23.39 in, Y = -68.105 in, the wall behind it at -Y. */
     private static final FlowerModel.Site SITE = FlowerModel.SITES.get(3);
     private static final int FIRST_STARTING_POLLEN = BiobuzzIds.POLLEN_FIRST + 12;
 

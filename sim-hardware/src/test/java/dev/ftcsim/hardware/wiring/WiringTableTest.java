@@ -75,6 +75,18 @@ class WiringTableTest {
     }
 
     @Test
+    void aDigitalDeviceTheMappingPlacedIsFoundByItsNameAndKeepsItsChannelFromOtherPins() {
+        WiringTable table = controlHubAndExpansionHub().digital("laser", 173, 0).build();
+
+        assertEquals(new HardwareDirectory.DigitalWiring(173, 0, true), table.digital("laser"));
+        assertEquals(new HardwareDirectory.DigitalWiring(173, 1, false), table.digital("limit"), "another pin takes the next free channel");
+        assertEquals(List.of(new UnmappedDevice(UnmappedDevice.Kind.DIGITAL, "limit")), table.unmapped());
+        assertThrows(IllegalArgumentException.class, () -> controlHubAndExpansionHub().digital("a", 173, 0).digital("b", 173, 0).build());
+        assertThrows(IllegalArgumentException.class, () -> controlHubAndExpansionHub().digital("a", 173, 8).build());
+        assertThrows(IllegalArgumentException.class, () -> controlHubAndExpansionHub().digital("a", 99, 0).build());
+    }
+
+    @Test
     void theOctoQuadIsOnlyOnARobotWhoseDesignPutsOneOnItAndItsAbsenceIsAnErrorThatNamesIt() {
         WiringTable without = controlHubAndExpansionHub().build();
         WiringTable with = controlHubAndExpansionHub().sensor(Sensor.OCTOQUAD).build();

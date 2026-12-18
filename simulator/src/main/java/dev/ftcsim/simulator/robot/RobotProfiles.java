@@ -29,12 +29,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The two built-in robots of the simulator: Hornet (on DECODE and the bare floor) and BIOBUZZ. They are the team's own
- * robots, so refitting one means editing the numbers here.
+ * The built-in robots of the simulator: Hornet (on DECODE and the bare floor), BIOBUZZ, and Vortex 23481's robot (on
+ * BIOBUZZ's field when the field is chosen as Vortex's). Refitting one means editing the numbers here.
  *
  * <p>Hornet's are the numbers it was fitted on ({@code docs/robots/hornet-fit.md}). BIOBUZZ's come from the team's
  * actuator table, CAD and calibrated team code; the colour sensors' mounts are estimates from the ball path, not
- * measured.
+ * measured. Vortex's come from its Onshape CAD and its team code ({@code docs/robots/vortex.md}), with the shooter fitted
+ * to the team's shot table.
  */
 public final class RobotProfiles {
 
@@ -122,10 +123,109 @@ public final class RobotProfiles {
     private static final LaunchSpec.Exit BIOBUZZ_EXIT = new LaunchSpec.Exit(BIOBUZZ_WHEEL_AXLE, BIOBUZZ_EXIT_RADIUS_M);
     private static final double BIOBUZZ_FIXED_ELEVATION_RADIANS = Math.atan2(0.8192, 0.5736);
 
+    // --- Vortex 23481 -----------------------------------------------------------------------------------------------
+    // Robot frame: the centre of the four wheels, 0.160 m above the floor (the chassis box below). From the Onshape CAD
+    // ("so 3", Assembly General): x = -(y_cad - 23.75 mm), y = x_cad + 1.55 mm, z = z_cad - 35.7 mm.
+
+    /** Vortex's turret axis: 23.65 mm behind the centre of its wheels, on its centreline (the CAD's 80-tooth ring). */
+    public static final double VORTEX_TURRET_AXIS_X = -0.02365;
+
+    /**
+     * Servo turns to one turn of Vortex's turret, for the catalogue's 300-degree servo. The CAD's gears give 1.2 (40:24 to
+     * the pinion, 40:80 to the ring) and the team code gives the servo 320 degrees of travel ({@code Turret.SERVO_RANGE}),
+     * so a full stroke turns the turret 320 / 1.2 = 267 degrees. The code takes servo degrees for turret degrees; with its
+     * 15.3-inch turret offset that still aims within 4 degrees of the HIVE from each spot it shoots from, as the robot
+     * scores there, and 320 degrees of turret would not (docs/robots/vortex.md). The CAD's SWYFT SR-Servo-01 has no
+     * published travel.
+     */
+    public static final double VORTEX_TURRET_RATIO = 1.2 * 300.0 / 320.0;
+
+    /** The turret faces forward with its servos at position 0.5, 150 degrees of their 300, as the team code sends. */
+    public static final double VORTEX_TURRET_ZERO_RADIANS = Math.toRadians(150.0);
+
+    /** The radius of Vortex's flywheel: the goBILDA 72 mm wheel of the CAD (3626-0014-0072). */
+    public static final double VORTEX_FLYWHEEL_RADIUS_M = 0.036;
+
+    /** Motor turns to one turn of the flywheel in the CAD: 30-tooth pulleys on the motors, 60-tooth on the flywheel. */
+    public static final double VORTEX_FLYWHEEL_RATIO = 2.0;
+
+    /**
+     * The launch's surface speed per radian of a shooter motor, fitted: with {@link #VORTEX_LAUNCH_EFFICIENCY} a piece
+     * leaves at 5.0 m/s at the team's 640 ticks/s target, which lands it in the HIVE from the 43 to 50 inches the autos
+     * shoot from (and matches the 5.5 m/s the team's shot table implies). The CAD's 2:1 belt to a 72 mm wheel would give
+     * 0.018 m and 2.6 m/s, too slow to reach the HIVE, and the team's KV (full power at about 1190 ticks/s) also says the
+     * motor turns faster per count than 28 counts per turn: the CAD or the encoder is not what the robot has.
+     */
+    public static final double VORTEX_LAUNCH_RADIUS_M = 0.0497;
+
+    /** The share of the surface speed a piece leaves with, as BIOBUZZ's. */
+    public static final double VORTEX_LAUNCH_EFFICIENCY = 0.70;
+
+    /** Servo turns to one turn of Vortex's hood, estimated: 300 degrees of servo for 10 degrees of hood. */
+    public static final double VORTEX_HOOD_RATIO = 30.0;
+
+    /** How high a piece leaves with the hood servo at position 0, estimated with the hood's range from the team's shot table. */
+    public static final double VORTEX_HOOD_BASE_ELEVATION_RADIANS = Math.toRadians(50.0);
+
+    /** How far the hood tilts the launch, servo position 0 to 1: 50 to 60 degrees; the team code keeps it at 1 ({@code Hood.POSITION_SHORT}). */
+    public static final double VORTEX_HOOD_RANGE_RADIANS = Math.toRadians(10.0);
+
+    /** Where a piece leaves Vortex's robot with the turret facing forward: off the front of the flywheel, at the top of the hood. */
+    public static final Vec3 VORTEX_MUZZLE = new Vec3(-0.020, 0.0, 0.148);
+
+    /** The stopper lets pieces by from halfway between the team's idle (0.65) and shoot (0.80) positions of its 300-degree servo. */
+    public static final double VORTEX_STOPPER_OPEN_RADIANS = Math.toRadians(0.725 * 300.0);
+
+    /**
+     * The flower arms' angle above level with their servos at position 0. The team code's {@code Flower.POSITION_IN} (0.2),
+     * which its FLOWER command uses, tilts them 41 degrees down so the ramp's front edge is just off the floor in front;
+     * {@code POSITION_OUT} (0.85), at init and the rest of the time, folds them up and back 154 degrees, inside the robot's
+     * 18 inches. Estimated from the CAD's arm and ramp, with 1:1 gears to 300-degree servos; positive raises the ramp.
+     */
+    public static final double VORTEX_FLOWER_REST_RADIANS = Math.toRadians(-41.0 - 0.2 * 300.0);
+
+    /** Vortex's robot holds four POLLEN, the fourth in front of its laser, which is how the team code knows it is full. */
+    public static final int VORTEX_CAPACITY = 4;
+
+    private static final int VORTEX_GATE_POINT = 4;
+
+    /**
+     * Vortex's path for the centre of a POLLEN: under the front roller, up the ramp of compliant wheels to under the
+     * turret, and up the column on the turret's axis between the indexer's rollers to the stopper (point 4) and the
+     * flywheel. Spaced so the fourth piece of a full load waits in front of the laser.
+     */
+    private static final List<Vec3> VORTEX_PATH = List.of(
+            new Vec3(0.200, 0.0, -0.124), new Vec3(0.139, 0.0, -0.103), new Vec3(0.002, 0.0, -0.040),
+            new Vec3(VORTEX_TURRET_AXIS_X, 0.0, -0.020), new Vec3(VORTEX_TURRET_AXIS_X, 0.0, 0.016),
+            new Vec3(VORTEX_TURRET_AXIS_X, 0.0, 0.100));
+
+    /** The laser (an infrared proximity switch, 3124-0001-0001 in the CAD) on the left of the ramp, looking across it; it pulls its line low on a piece. */
+    public static final RobotSpec.DigitalSensor VORTEX_LASER =
+            new RobotSpec.DigitalSensor("laser", CONTROL_HUB, 0, 0.1345, 0.083, -0.1186, -90.0, 0.12, false);
+
+    /**
+     * The ramp across the front of the flower arms (the CAD's "rampa flower", 250 mm wide), on arms that pivot 176.75 mm
+     * ahead of the wheels' centre; how far the ramp is from the pivot is measured on the CAD, its thickness estimated.
+     */
+    public static final RobotSpec.Plate VORTEX_FLOWER_RAMP = new RobotSpec.Plate(
+            new Vec3(0.031, 0.125, 0.004), new Vec3(0.17675, 0.0, -0.0157), new Vec3(0.176, 0.0, 0.0), Math.PI);
+
+    /** Vortex's Limelight: not in the CAD (only its mount is), so estimated: at the front, looking forward 20 degrees up. */
+    public static final CameraMount VORTEX_CAMERA = new CameraMount(0.17, 0.0, 0.06, 0.0, 20.0, 0.0);
+
     private RobotProfiles() {}
 
-    /** The robot a field has: BIOBUZZ's on its field, Hornet's on any other. */
+    /** The id of the field that is BIOBUZZ's with Vortex's robot on it. */
+    public static final String VORTEX_FIELD = "vortex";
+
+    /** The id of the picture the window draws Vortex's robot with. */
+    public static final String VORTEX_PICTURE = "vortex";
+
+    /** The robot a field has: BIOBUZZ's on its field, Vortex's on its BIOBUZZ field, Hornet's on any other. */
     public static RobotSpec forField(String fieldId) {
+        if (VORTEX_FIELD.equals(fieldId)) {
+            return vortex();
+        }
         return "biobuzz".equals(fieldId) ? biobuzz() : hornet();
     }
 
@@ -267,6 +367,91 @@ public final class RobotProfiles {
                 joints);
     }
 
+    /**
+     * Vortex 23481's robot, from its CAD and team code: bare goBILDA motors at 12:1 (9-tooth pinions on 108-tooth gears)
+     * on 104 mm mecanum wheels, a 1620 rpm intake and indexer, two motors on the flywheel, two servos turning the turret
+     * through 320 degrees, a hood, a stopper across the column, flower arms carrying a ramp, a laser that sees the fourth
+     * piece, and a Limelight. The hardware names are the team code's; which port each is on is not in the code, so the
+     * ports are chosen.
+     */
+    public static RobotSpec vortex() {
+        double intakeRatio = 3.7;
+        double indexerRatio = 3.7;
+
+        Map<String, Motor> motors = new LinkedHashMap<>();
+        motors.put("FL", wheel(0, WheelPosition.FRONT_LEFT, 1));
+        motors.put("BL", wheel(1, WheelPosition.REAR_LEFT, 1));
+        motors.put("FR", wheel(2, WheelPosition.FRONT_RIGHT, -1));
+        motors.put("BR", wheel(3, WheelPosition.REAR_RIGHT, -1));
+        motors.put("Intake", shaft(0, YELLOW_JACKET, 6.0e-5 / (intakeRatio * intakeRatio), rollerFriction(YELLOW_JACKET)));
+        motors.put("indexer", shaft(1, YELLOW_JACKET, 4.0e-5 / (indexerRatio * indexerRatio), rollerFriction(YELLOW_JACKET)));
+        motors.put("S1", shaft(2, YELLOW_JACKET, 5.0e-5, 5.54e-5));
+        motors.put("S2", shaft(3, YELLOW_JACKET, 5.0e-5, 5.54e-5));
+
+        Map<String, Servo> servos = new LinkedHashMap<>();
+        servos.put("turret", new Servo(CONTROL_HUB, 0, ServoCatalog.AXON_MINI_PLUS, true, false));
+        servos.put("turret2", new Servo(CONTROL_HUB, 1, ServoCatalog.AXON_MINI_PLUS, true, false));
+        servos.put("hood", new Servo(CONTROL_HUB, 2, ServoCatalog.AXON_MINI_PLUS, true, false));
+        servos.put("Stopper", new Servo(CONTROL_HUB, 3, ServoCatalog.AXON_MINI_PLUS, true, false));
+        servos.put("flowerL", new Servo(CONTROL_HUB, 4, ServoCatalog.AXON_MINI_PLUS, true, false));
+        servos.put("flowerR", new Servo(CONTROL_HUB, 5, ServoCatalog.AXON_MINI_PLUS, true, true));
+        servos.put("led", new Servo(EXPANSION_HUB, 0, ServoCatalog.AXON_MINI_PLUS, true, false));
+
+        Turret turret = new Turret(
+                List.of("turret", "turret2"), VORTEX_TURRET_RATIO, 1, VORTEX_TURRET_AXIS_X, 0.0, false, List.of(),
+                VORTEX_TURRET_ZERO_RADIANS);
+
+        double pathLength = new StorageSpec(STORAGE, VORTEX_CAPACITY, VORTEX_PATH, List.of()).lengthMeters();
+        StorageSpec storage = new StorageSpec(
+                STORAGE, VORTEX_CAPACITY, VORTEX_PATH,
+                List.of(
+                        new StorageSpec.Drive("Intake", 0.025 / intakeRatio, -1, 0.0, 0.24),
+                        new StorageSpec.Drive("indexer", 0.02 / indexerRatio, 1, 0.20, pathLength)),
+                new StorageSpec.Turned(VORTEX_GATE_POINT, VORTEX_TURRET_AXIS_X, 0.0),
+                new StorageSpec.Gate(VORTEX_GATE_POINT, "Stopper", VORTEX_STOPPER_OPEN_RADIANS));
+        CaptureSpec capture = new CaptureSpec(
+                INTAKE, STORAGE, new Volume(new Vec3(0.225, 0.0, -0.124), new Vec3(0.05, 0.10, 0.05)),
+                List.of(Condition.atMost("Intake", -10.0 * intakeRatio)), 0.06, 0.085);
+        LaunchSpec launch = new LaunchSpec(
+                LAUNCHER, STORAGE,
+                List.of(Condition.atLeast("indexer", 20.0 * indexerRatio)),
+                List.of(
+                        new LaunchSpec.Wheel("S1", VORTEX_LAUNCH_RADIUS_M, -1),
+                        new LaunchSpec.Wheel("S2", VORTEX_LAUNCH_RADIUS_M, -1)),
+                VORTEX_LAUNCH_EFFICIENCY, new Vec3(0.5, 0.0, 0.866), 0.3,
+                turret.aim(),
+                new LaunchSpec.Hood("hood", VORTEX_HOOD_RATIO, VORTEX_HOOD_BASE_ELEVATION_RADIANS, VORTEX_HOOD_RANGE_RADIANS),
+                VORTEX_MUZZLE);
+
+        Joints joints = new Joints(
+                "Intake", -1, intakeRatio,
+                "indexer", 1, indexerRatio,
+                "S1", -1, VORTEX_FLYWHEEL_RATIO,
+                List.of(
+                        new ServoJoint(RobotJoint.HOOD, "hood", VORTEX_HOOD_RATIO, 0.0, VORTEX_HOOD_RANGE_RADIANS),
+                        new ServoJoint(RobotJoint.STOPPER, "Stopper", 1.0, 0.0),
+                        new ServoJoint(RobotJoint.COLIBRI_LEFT, "flowerL", 1.0, VORTEX_FLOWER_REST_RADIANS),
+                        new ServoJoint(RobotJoint.COLIBRI_RIGHT, "flowerR", 1.0, VORTEX_FLOWER_REST_RADIANS)),
+                VORTEX_FLOWER_RAMP);
+
+        return new RobotSpec(
+                "Vortex 23481",
+                hubs(),
+                vortexChassis(),
+                motors,
+                servos,
+                turret,
+                List.of(storage),
+                List.of(capture),
+                List.of(launch),
+                new ImuMount("UP", "FORWARD"),
+                List.of(),
+                new Limelight(VORTEX_CAMERA, "field", "1280x960", false),
+                joints,
+                List.of(VORTEX_LASER),
+                VORTEX_PICTURE);
+    }
+
     private static List<HardwareDirectory.Hub> hubs() {
         return List.of(
                 new HardwareDirectory.Hub(CONTROL_HUB, "Control Hub", true, true),
@@ -295,6 +480,26 @@ public final class RobotProfiles {
                 0.0102, generic.tireStiffnessNPerM(),
                 generic.tireDampingNsPerM(), 1.30, generic.slipStiffnessNsPerM(),
                 0.5, 1.65, 0.075, 0.046);
+    }
+
+    /**
+     * Vortex's chassis: the CAD's frame, 393 by 293 mm, centred on its wheels (it reaches 41 mm further forward than
+     * back, which the box does not); 104 mm wheels 185.5 mm apart front to back and 241 mm side to side; bare motors at
+     * 12:1. The mass is estimated (the CAD has none). The wheel damping and friction and the roller drag and rolling
+     * resistance are fitted to the four numbers Pedro's Foresight tuner measured on the robot (78.8 and 62.5 in/s at full
+     * power, 25.5 and 65.3 in/s^2 coasting, in the team's {@code Constants}); the rest is BIOBUZZ's, whose drive is
+     * nearly the same.
+     */
+    private static MecanumConfig vortexChassis() {
+        MecanumConfig generic = MecanumConfig.generic18Inch();
+        return new MecanumConfig(
+                12.5, 0.393, 0.293, 0.30, 0.010,
+                generic.comHeightM(), 104.0 / 2000.0,
+                0.1855, 0.241,
+                MotorCatalog.motor(YELLOW_JACKET, 12.0), generic.wheelInertiaKgM2(),
+                0.0100, generic.tireStiffnessNPerM(),
+                generic.tireDampingNsPerM(), 1.30, generic.slipStiffnessNsPerM(),
+                0.5, 1.29, 0.058, 0.059);
     }
 
     private static Motor wheel(int port, WheelPosition position, int polarity) {

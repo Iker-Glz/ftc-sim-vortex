@@ -285,6 +285,24 @@ public final class WiringTable implements HardwareDirectory {
             return this;
         }
 
+        /** Declares a device on digital channel {@code channel} of the hub at {@code hub}, found by the name robot code uses. */
+        public Builder digital(String name, int hub, int channel) {
+            placements.add(() -> {
+                if (channel < 0 || channel >= DIGITAL_CHANNELS) {
+                    throw new IllegalArgumentException("digital channel " + channel + " does not exist; there are " + DIGITAL_CHANNELS);
+                }
+                if (hubs.stream().noneMatch(declared -> declared.address() == hub)) {
+                    throw new IllegalArgumentException("a device is wired to hub " + hub + ", which the robot does not declare");
+                }
+                if (!table.usedDigitalChannels.add(new Slot(hub, channel))) {
+                    throw new IllegalArgumentException(
+                            "\"" + name + "\" is wired to digital channel " + channel + " of hub " + hub + ", which another device already uses");
+                }
+                table.digitals.put(name, new DigitalWiring(hub, channel, true));
+            });
+            return this;
+        }
+
         public WiringTable build() {
             if (hubs.isEmpty()) {
                 throw new IllegalStateException("a robot controller has at least its Control Hub");

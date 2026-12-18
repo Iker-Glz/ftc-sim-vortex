@@ -1,12 +1,13 @@
 # The built-in robots
 
-This page says which robots FTC-Sim simulates: Hornet's and BIOBUZZ's, both built into the simulator. A team's project is run on the robot of the game it plays; nothing about the robot is read from the team's project.
+This page says which robots FTC-Sim simulates: Hornet's, BIOBUZZ's and Vortex 23481's, all built into the simulator. A team's project is run on the robot of the game it plays; nothing about the robot is read from the team's project.
 
-**The robots are fixed, and sensors are fixed and ideal.** The simulator is the team's own, so its two robots are built directly into code: `dev.ftcsim.simulator.robot.RobotProfiles` produces each as a `RobotSpec` (which motor name of the team's code is on which port, the motor model, ratio and mirroring, the body numbers, the hub mounting, the Limelight mount, the servos, the colour sensors and the fitted mechanism numbers: [hornet-fit.md](hornet-fit.md)). Nothing is edited in a window and no file is read from a project: the session request names a field, and the worker builds the robot of that field with `RobotProfiles.forField(field)` ([link](../architecture/link.md)). To refit a robot, edit `RobotProfiles` ([development](../development.md)); `RobotProfilesTest` pins every number of both.
+**The robots are fixed, and sensors are fixed and ideal.** The simulator is the team's own, so its robots are built directly into code: `dev.ftcsim.simulator.robot.RobotProfiles` produces each as a `RobotSpec` (which motor name of the team's code is on which port, the motor model, ratio and mirroring, the body numbers, the hub mounting, the Limelight mount, the servos, the colour sensors and the fitted mechanism numbers: [hornet-fit.md](hornet-fit.md)). Nothing is edited in a window and no file is read from a project: the session request names a field, and the worker builds the robot of that field with `RobotProfiles.forField(field)` ([link](../architecture/link.md)). To refit a robot, edit `RobotProfiles` ([development](../development.md)); `RobotProfilesTest` pins their numbers.
 
 | Field | Robot |
 |---|---|
 | `biobuzz` | BIOBUZZ's profile (`RobotProfiles.biobuzz()`). |
+| `vortex`, BIOBUZZ's field offered as "BIOBUZZ presented by RTX (2026-27), Vortex 23481 robot" | Vortex 23481's profile (`RobotProfiles.vortex()`, [vortex](vortex.md)). |
 | `decode` and any other field, the bare floor too | Hornet's profile (`RobotProfiles.hornet()`). |
 
 A name the team's code asks the hardware map for that the profile lacks (a second flywheel it calls something else, another servo) is not an error: it gets a free port, appears in `SessionStatus.unmapped`, and the problems list says the robot has no part by that name (below).
@@ -17,6 +18,7 @@ A name the team's code asks the hardware map for that the profile lacks (a secon
 |---|---|
 | DECODE | Four mecanum wheels, an intake roller, a conveyor, a shooter of two flywheels. No turret. |
 | BIOBUZZ | The same robot plus a **turret** that turns the launcher (and the Limelight) about the vertical axis, driven by a continuous-rotation servo, with two absolute encoders on an OctoQuad, a hood, a stopper and two colibri arms. |
+| BIOBUZZ (Vortex 23481) | Four mecanum wheels, a front roller and an indexer up a ramp and a column, a **turret turned by two positional servos** through 320 degrees with a flywheel and a hood on it, a stopper, flower arms carrying a ramp, and a laser that sees the fourth piece ([vortex](vortex.md)). |
 
 **Each part has its own rotor load and friction (`RobotProfiles`).** `RobotProfilesTest` spells out every constant of both Hornet's and BIOBUZZ's `RobotSpec`, so changing a fitted number fails a test.
 
@@ -33,7 +35,7 @@ A name the team's code asks the hardware map for that the profile lacks (a secon
 
 ## The profile
 
-`RobotProfiles` builds each robot directly into a `RobotSpec` (hubs, chassis, motors, servos, turret, mechanisms, IMU, colour sensors, Limelight and visual joints), and `RobotProfilesTest` pins every number of both.
+`RobotProfiles` builds each robot directly into a `RobotSpec` (hubs, chassis, motors, servos, turret, mechanisms, IMU, colour sensors, digital sensors, Limelight, visual joints and the window's picture), and `RobotProfilesTest` pins their numbers.
 
 | Field | Meaning |
 |---|---|
@@ -90,6 +92,10 @@ From the team's post-competition robot code (`Overture/FRC-23619-2027`, branch `
 
 At the start the four preloads wait at the stopper, so both read a ball; after four shots both read nothing. **These mounts are estimates**: the simulation uses the estimated queue positions. Replace them with measured numbers when the real ones are mounted, in `RobotProfiles.biobuzz()` ([the colour sensor page](../devices/color-sensor.md)). The Control Hub's four I2C buses are taken (IMU 0, Pinpoint 1, first colour sensor 2, OctoQuad 3), which is why the second sensor is on the Expansion Hub.
 
+### Vortex 23481's profile
+
+From the team's project (Pedro Pathing 3.0.1, SolversLib 0.3.5) and its Onshape CAD: name `Vortex 23481`, a 393 by 293 mm frame on 104 mm wheels at 12:1, two motors on a flywheel, a turret turned by two positional servos (`turret`, `turret2`) through 320 degrees about an axis 23.65 mm behind the centre of the wheels, a hood, a stopper, flower arms with a ramp (`flowerL`, `flowerR`) and a laser on digital channel 0 that sees the fourth piece. Its drivetrain is fitted to the four numbers Pedro's Foresight tuner measured on the robot and its shooter to the team's shots. The hardware map, the fits, the estimates and what the simulation found in the team's code are in [vortex](vortex.md).
+
 ## Motors
 
 | Rule | Detail |
@@ -134,7 +140,7 @@ All four are estimates where the CAD has no number ([biobuzz-cad](biobuzz-cad.md
 
 ### The picture
 
-`RobotInfo.model` is `biobuzz` for a robot with a turret, and the window draws it from the CAD ([biobuzz-cad](biobuzz-cad.md)): the wheels, intake, indexer, flywheel, hood, stopper, colibri arms, encoder gears and turret each move with their motor or servo.
+`RobotInfo.model` is the picture the profile names (`RobotSpec.picture`), else `biobuzz` for a robot with a turret, and the window draws it from the CAD ([biobuzz-cad](biobuzz-cad.md)): the wheels, intake, indexer, flywheel, hood, stopper, colibri arms, encoder gears and turret each move with their motor or servo. Vortex 23481's robot names `vortex`, drawn from its own CAD ([vortex](vortex.md)).
 
 ### The Limelight on the turret
 

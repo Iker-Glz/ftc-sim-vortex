@@ -98,14 +98,17 @@ public final class BiobuzzField implements Field {
         for (int i = 0; i < x.length; i++) {
             poses.add(new StartPose("RED wall, " + redSide[i], x[i], -fromWall, Math.PI / 2));
         }
-        poses.add(new StartPose("RED audience wall", in(72.0 - 8.9707), in(23.1198 - 72.0), -Math.PI / 2));
-        poses.add(new StartPose("RED wall, scoring corner", in(72.0 - 133.1863), in(9.9251 - 72.0), 0.0));
+        // Measured from the walls the robot touches: 8.9707 in from the audience wall and 23.1198 in from the red one; and
+        // in the scoring corner 10.8137 in from the far wall and 9.9251 in from the red one.
+        double half = FieldGeometry.HALF_IN;
+        poses.add(new StartPose("RED audience wall", in(half - 8.9707), in(23.1198 - half), -Math.PI / 2));
+        poses.add(new StartPose("RED wall, scoring corner", in(10.8137 - half), in(9.9251 - half), 0.0));
         // The field is the same when turned half a turn about its centre, which takes the red places to the blue ones.
         for (int i = 0; i < x.length; i++) {
             poses.add(new StartPose("BLUE wall, " + blueSide[i], -x[i], fromWall, -Math.PI / 2));
         }
-        poses.add(new StartPose("BLUE scoring wall", -in(72.0 - 8.9707), -in(23.1198 - 72.0), Math.PI / 2));
-        poses.add(new StartPose("BLUE wall, audience corner", -in(72.0 - 133.1863), -in(9.9251 - 72.0), Math.PI));
+        poses.add(new StartPose("BLUE scoring wall", -in(half - 8.9707), -in(23.1198 - half), Math.PI / 2));
+        poses.add(new StartPose("BLUE wall, audience corner", -in(10.8137 - half), -in(9.9251 - half), Math.PI));
         return poses;
     }
 }

@@ -13,8 +13,10 @@ import dev.ftcsim.contracts.snapshot.BodyKinds;
 import dev.ftcsim.ui.model.RobotModel;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 
 /**
@@ -219,14 +221,15 @@ public final class SceneModel {
         }
         RobotModel picture = null;
         if (robot != null) {
-            if (RobotInfo.BIOBUZZ_MODEL.equals(robot.model())) {
-                picture = biobuzzPicture();
+            boolean turreted = RobotInfo.BIOBUZZ_MODEL.equals(robot.model()) || RobotInfo.VORTEX_MODEL.equals(robot.model());
+            if (turreted) {
+                picture = picture(robot.model());
             }
             if (picture != null) {
                 kinds.put(BodyKinds.CHASSIS, NO_PARTS);
             } else {
                 kinds.put(BodyKinds.CHASSIS, robotParts(robot, robotRgb));
-                if (RobotInfo.BIOBUZZ_MODEL.equals(robot.model())) {
+                if (turreted) {
                     kinds.put(BodyKinds.TURRET, turretParts(robot, robotRgb));
                 }
             }
@@ -238,16 +241,12 @@ public final class SceneModel {
                 List.copyOf(fixed), ids, kinds.values().toArray(new Part[0][]), hostIds, hostParts, half, picture, highlights);
     }
 
-    private static RobotModel biobuzzModel;
-    private static boolean biobuzzModelRead;
+    private static final Map<String, Optional<RobotModel>> PICTURES = new HashMap<>();
 
-    /** The BIOBUZZ model, read from the class path once; null when the build has none. */
-    private static synchronized RobotModel biobuzzPicture() {
-        if (!biobuzzModelRead) {
-            biobuzzModel = RobotModel.fromResource(RobotModel.BIOBUZZ);
-            biobuzzModelRead = true;
-        }
-        return biobuzzModel;
+    /** The model of a robot's picture id, read from the class path once; null when the build has none. */
+    private static synchronized RobotModel picture(String model) {
+        return PICTURES.computeIfAbsent(model, id -> Optional.ofNullable(RobotModel.fromResource(
+                RobotInfo.VORTEX_MODEL.equals(id) ? RobotModel.VORTEX : RobotModel.BIOBUZZ))).orElse(null);
     }
 
     /** The fixed scenery with every pose in field coordinates. */

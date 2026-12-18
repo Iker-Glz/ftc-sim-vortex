@@ -2,6 +2,8 @@
 
 Sources, dimensions, rules and estimates of the simulated BIOBUZZ field (`dev.ftcsim.game.biobuzz` in `games`); read it to know what the field does and what is only a guess.
 
+The field is offered twice: as `biobuzz` with BIOBUZZ's robot, and as `vortex` with Vortex 23481's ([fixed-robots](../robots/fixed-robots.md), [vortex](../robots/vortex.md)).
+
 `BiobuzzField` builds the whole field in an empty `PhysicsWorld` and `BiobuzzRun` plays its rules. Numbers are metres in the
 field frame unless they say inches (the CAD is in inches; `Solids.in` converts).
 
@@ -28,9 +30,9 @@ and the vision model works from that body's live pose.
 
 | Item | Value | Where from |
 | --- | --- | --- |
-| Inside of the perimeter | 144 by 144 in between inner wall faces at +-72 in. Wall boxes are 1.13 in thick and 11.83 in high | Nominal playing area with simplified wall envelopes |
+| Inside of the perimeter | 141.17 by 141.17 in between inner wall faces at +-70.585 in. Wall boxes are 1.13 in thick and 11.83 in high | The CAD's inner rail faces, with simplified wall envelopes |
 | Floor | one flat slab, top at Z = 0; tile seams and under-tile strips not modelled | CAD |
-| FLOWER axes (in) | (-23.39, 69.52), (-69.52, -23.39), (69.52, 23.39), (23.39, -69.52), each in front of the nearest wall | CAD, shifted with the perimeter |
+| FLOWER axes (in) | (-23.39, 68.105), (-68.105, -23.39), (68.105, 23.39), (23.39, -68.105), each 2.48 in in front of the nearest wall | CAD (68.04 in from the centre) |
 | FLOWER rings | lower ring lip 0.35 in high round a pocket of 2.79 in; middle ring seat 3.86 to 4.12 in, collar to 5.25 in; top ring 20.25 to 21.40 in, inner radius 2.0 in | CAD, CM 9.7 |
 | FLOWER pipes, posts | four pipes of radius 0.525 in at (+-1.725, +-1.725) in, 4.25 to 21.25 in; two posts; V-shaped backstop bar above the top ring; wall bracket ring | CAD |
 | FLOWER scoring volume | between the middle and top ring, 3.86 to 20.25 in, 2.44 in round the axis, "at least partially within" | CM 10.5.2, CAD ref. 10-4 |
@@ -42,7 +44,7 @@ and the vision model works from that body's live pose.
 | POLLEN | ball of radius 1.40 in (2.80 in), 0.02495 kg | CAD, am-5851 |
 | NECTAR | ball of radius 1.81 in (3.62 in), 0.04128 kg | CAD, am-5852 |
 
-The [FIRST field STEP assembly](https://ftc-resources.firstinspires.org/ftc/field/field-cad-step) (release 26-27.2) has a slightly smaller interior than the nominal field. Measuring the transformed solids in inches, the opposing inner rail faces are 141.17 in apart and the glass faces are 141.35 in apart. The simulator uses the requested 144 in clear span. The FLOWERS, tape and wall-side staging move with their walls. The centre frame and HIVES keep their field coordinates.
+The [FIRST field STEP assembly](https://ftc-resources.firstinspires.org/ftc/field/field-cad-step) (release 26-27.2) has a slightly smaller interior than the nominal field. Measuring the transformed solids in inches, the opposing inner rail faces are 141.17 in apart and the glass faces are 141.35 in apart. The simulator uses the rail faces, 141.17 in, as a real field is: robots and pieces touch the rails, and a team's paths are tuned on a real field (until December 2026 it used the nominal 144 in, which put every FLOWER 1.48 in further out than on a real field, and a robot running paths tuned on one stopped short of them: [vortex](../robots/vortex.md)). The FLOWERS, tape and wall-side staging keep their clearances from their walls. The centre frame and HIVES keep their field coordinates.
 
 In CAD the FLOWER axes lie 23.39 in along the wall and 68.04 in from field centre. The four starting POLLEN centres are 1.40, 4.29, 7.18 and 10.07 in above the tiles. The loading tape is 11 in deep and the garden strip is 2 by 22.69 in. The frame foot spans 38.94 in, and the HIVE bearing axes are at z = 43.95 in and y = -12.742 and +12.758 in (simulated symmetrically). With the HIVE rotated back to level, the CELL extends from 9.44 to 21.46 in along its arm and the 17 by 5 in tag backing spans 11.52 to 16.52 in. Individual printed tag identities and positions use the SDK and manual. Start presets and masses are simulation inputs.
 

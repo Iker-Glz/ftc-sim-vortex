@@ -164,5 +164,8 @@ class SessionFactoryTest {
         assertEquals(
                 List.of("turretLeft", "turretRight", "hood", "brake", "colibriLeft", "colibriRight"),
                 SessionFactory.robotInfo(RobotProfiles.biobuzz()).servos());
+        assertEquals(RobotInfo.BIOBUZZ_MODEL, SessionFactory.robotInfo(RobotProfiles.biobuzz()).model(), "a turret without a picture of its own is BIOBUZZ's");
+        assertEquals("", info.model(), "a robot without a turret is a box");
+        assertEquals(RobotInfo.VORTEX_MODEL, SessionFactory.robotInfo(RobotProfiles.vortex()).model(), "a robot that names its picture gets it");
     }
 }

@@ -79,7 +79,7 @@ class RealHostWorkerTest {
                 }
 
                 assertTrue(catalogue.get() != null, "the worker told what can be asked for; it failed with " + failure.get());
-                assertEquals(List.of("none", "decode", "biobuzz"), catalogue.get().fields().stream().map(FieldChoice::id).toList());
+                assertEquals(List.of("none", "decode", "biobuzz", "vortex"), catalogue.get().fields().stream().map(FieldChoice::id).toList());
                         String command = ProcessHandle.of(pid).orElseThrow().info().command().orElse("");
                 assertEquals(
                         RealHost.thisJava().toAbsolutePath().normalize().toString().toLowerCase(),

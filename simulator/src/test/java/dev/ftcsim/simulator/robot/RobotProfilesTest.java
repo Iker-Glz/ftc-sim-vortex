@@ -167,9 +167,114 @@ class RobotProfilesTest {
     }
 
     @Test
+    void vortexsProfileHasTheHardwareOfItsCadAndTeamCode() {
+        RobotSpec spec = RobotProfiles.vortex();
+
+        assertEquals("Vortex 23481", spec.name());
+        MecanumConfig chassis = spec.chassis();
+        assertEquals(12.5, chassis.massKg());
+        assertEquals(0.393, chassis.lengthM());
+        assertEquals(0.293, chassis.widthM());
+        assertEquals(0.052, chassis.wheelRadiusM(), 1e-12);
+        assertEquals(0.1855, chassis.wheelbaseM());
+        assertEquals(0.241, chassis.trackM());
+        assertEquals(0.30, chassis.heightM());
+        assertEquals(0.010, chassis.groundClearanceM());
+        assertEquals(MotorCatalog.motor(BARE, 12.0), chassis.motor());
+        // Fitted to the Foresight tuner's 78.8 and 62.5 in/s and -25.5 and -65.3 in/s^2 (DrivetrainCalibrationTest).
+        assertEquals(0.0100, chassis.wheelDampingNmsPerRad());
+        assertEquals(1.30, chassis.tractionFriction());
+        assertEquals(0.5, chassis.rollerFriction());
+        assertEquals(1.29, chassis.rollerViscousNsPerM());
+        assertEquals(0.058, chassis.wheelFrictionNm());
+        assertEquals(0.059, chassis.rollerRollingResistance());
+        assertEquals(
+                Map.of(
+                        "FL", wheel(0, WheelPosition.FRONT_LEFT, 1),
+                        "BL", wheel(1, WheelPosition.REAR_LEFT, 1),
+                        "FR", wheel(2, WheelPosition.FRONT_RIGHT, -1),
+                        "BR", wheel(3, WheelPosition.REAR_RIGHT, -1),
+                        "Intake", shaft(0, BARE, 6.0e-5 / (3.7 * 3.7), rollerFriction()),
+                        "indexer", shaft(1, BARE, 4.0e-5 / (3.7 * 3.7), rollerFriction()),
+                        "S1", shaft(2, BARE, 5.0e-5, 5.54e-5),
+                        "S2", shaft(3, BARE, 5.0e-5, 5.54e-5)),
+                spec.motors());
+        assertEquals(
+                Map.of(
+                        "turret", new Servo(173, 0, ServoCatalog.AXON_MINI_PLUS, true, false),
+                        "turret2", new Servo(173, 1, ServoCatalog.AXON_MINI_PLUS, true, false),
+                        "hood", new Servo(173, 2, ServoCatalog.AXON_MINI_PLUS, true, false),
+                        "Stopper", new Servo(173, 3, ServoCatalog.AXON_MINI_PLUS, true, false),
+                        "flowerL", new Servo(173, 4, ServoCatalog.AXON_MINI_PLUS, true, false),
+                        "flowerR", new Servo(173, 5, ServoCatalog.AXON_MINI_PLUS, true, true),
+                        "led", new Servo(2, 0, ServoCatalog.AXON_MINI_PLUS, true, false)),
+                spec.servos());
+
+        // The team code sends 0.5 + angle / 320 to both servos: 0.5 faces forward and the turret turns 320 degrees over the travel.
+        Turret turret = spec.turret();
+        assertEquals(new Turret(List.of("turret", "turret2"), 1.2 * 300.0 / 320.0, 1, -0.02365, 0.0, false, List.of(), Math.toRadians(150.0)), turret);
+        assertEquals(0.0, turret.aim().yawRadians(0.5 * Math.toRadians(300.0)), 1e-12);
+        // The code sends servo degrees out of 320; the CAD's 1.2 gearing turns the turret five sixths of that.
+        assertEquals(Math.toRadians(75.0), turret.aim().yawRadians((0.5 + 90.0 / 320.0) * Math.toRadians(300.0)), 1e-12, "the code's 90 degrees");
+        assertEquals(Math.toRadians(-110.0 / 1.2), turret.aim().yawRadians((0.5 - 110.0 / 320.0) * Math.toRadians(300.0)), 1e-12, "the code's -110 degrees");
+
+        LaunchSpec launch = spec.launches().getFirst();
+        assertEquals(
+                List.of(new LaunchSpec.Wheel("S1", 0.0497, -1), new LaunchSpec.Wheel("S2", 0.0497, -1)), launch.wheels(),
+                "the team code reverses both shooter motors");
+        assertEquals(0.70, launch.efficiency());
+        assertEquals(new LaunchSpec.Hood("hood", 30.0, Math.toRadians(50.0), Math.toRadians(10.0)), launch.hood());
+        assertEquals(new Vec3(-0.020, 0.0, 0.148), launch.muzzle());
+        assertEquals(List.of(Condition.atLeast("indexer", 20.0 * 3.7)), launch.active());
+        assertEquals(turret.aim(), launch.turret());
+        // 640 ticks a second of a 28-count motor, the team's target speed, sends a piece out at 5 m/s.
+        assertEquals(5.0, 640.0 / 28.0 * 2 * Math.PI * 0.0497 * 0.70, 0.01);
+
+        StorageSpec storage = spec.storages().getFirst();
+        assertEquals(4, storage.capacity());
+        assertEquals(new StorageSpec.Gate(4, "Stopper", Math.toRadians(0.725 * 300.0)), storage.gate());
+        assertEquals(new StorageSpec.Turned(4, -0.02365, 0.0), storage.turned());
+        assertEquals(
+                List.of(
+                        new Vec3(0.200, 0.0, -0.124), new Vec3(0.139, 0.0, -0.103), new Vec3(0.002, 0.0, -0.040),
+                        new Vec3(-0.02365, 0.0, -0.020), new Vec3(-0.02365, 0.0, 0.016), new Vec3(-0.02365, 0.0, 0.100)),
+                storage.path());
+        assertEquals(
+                List.of(
+                        new StorageSpec.Drive("Intake", 0.025 / 3.7, -1, 0.0, 0.24),
+                        new StorageSpec.Drive("indexer", 0.02 / 3.7, 1, 0.20, storage.lengthMeters())),
+                storage.drives(), "the team code reverses the intake motor, not the indexer");
+        assertEquals(
+                new CaptureSpec("front", "magazine", new Volume(new Vec3(0.225, 0.0, -0.124), new Vec3(0.05, 0.10, 0.05)),
+                        List.of(Condition.atMost("Intake", -10.0 * 3.7)), 0.06, 0.085),
+                spec.captures().getFirst());
+
+        assertEquals(List.of(new RobotSpec.DigitalSensor("laser", 173, 0, 0.1345, 0.083, -0.1186, -90.0, 0.12, false)), spec.digitalSensors());
+        assertEquals(new ImuMount("UP", "FORWARD"), spec.imu());
+        assertEquals(new Limelight(new CameraMount(0.17, 0.0, 0.06, 0.0, 20.0, 0.0), "field", "1280x960", false), spec.limelight());
+        assertEquals(List.of(), spec.colorSensors());
+        assertEquals(
+                List.of(
+                        new ServoJoint(RobotJoint.HOOD, "hood", 30.0, 0.0, Math.toRadians(10.0)),
+                        new ServoJoint(RobotJoint.STOPPER, "Stopper", 1.0, 0.0),
+                        new ServoJoint(RobotJoint.COLIBRI_LEFT, "flowerL", 1.0, Math.toRadians(-101.0)),
+                        new ServoJoint(RobotJoint.COLIBRI_RIGHT, "flowerR", 1.0, Math.toRadians(-101.0))),
+                spec.joints().servos());
+        assertEquals(
+                new RobotSpec.Plate(new Vec3(0.031, 0.125, 0.004), new Vec3(0.17675, 0.0, -0.0157), new Vec3(0.176, 0.0, 0.0), Math.PI),
+                spec.joints().plate());
+        assertEquals("vortex", spec.picture());
+    }
+
+    @Test
     void theFieldChoosesTheProfile() {
         assertEquals(RobotProfiles.biobuzz(), RobotProfiles.forField("biobuzz"));
+        assertEquals(RobotProfiles.vortex(), RobotProfiles.forField("vortex"));
         assertEquals(RobotProfiles.hornet(), RobotProfiles.forField("decode"));
         assertEquals(RobotProfiles.hornet(), RobotProfiles.forField("none"));
+        assertEquals(RobotSpec.Plate.BIOBUZZ_PRINT, RobotProfiles.biobuzz().joints().plate(), "BIOBUZZ's colibri arms swing its print");
+        assertNull(RobotProfiles.hornet().joints().plate());
+        assertEquals("", RobotProfiles.biobuzz().picture());
+        assertEquals(List.of(), RobotProfiles.biobuzz().digitalSensors());
     }
 }

@@ -175,12 +175,26 @@ tasks.test {
         outputs.upToDateWhen { false }
         outputs.cacheIf { false }
     }
+    // VortexTests runs Vortex 23481's project on its built-in robot ("vortex" field): -Pftcsim.vortex=<checkout> imports it once
+    // into -Pftcsim.vortexPackage=<folder>.
+    val vortexCheckout = providers.gradleProperty("ftcsim.vortex")
+    vortexCheckout.orNull?.let {
+        systemProperty("ftcsim.vortex", it)
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+    }
+    providers.gradleProperty("ftcsim.vortexPackage").orNull?.let {
+        systemProperty("ftcsim.vortexPackage", it)
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+    }
     // A team project's own Android build needs a JDK 17 to 21 (the Gradle of a 2024 project cannot read the class files of
     // Java 25), which is not the JDK the tests run on: one is found or provisioned like the other toolchains, but only
-    // when a Hornet or Katana test is asked for and -Pftcsim.jdk does not name one.
+    // when a Hornet, Katana or Vortex test is asked for and -Pftcsim.jdk does not name one.
     val projectBuildJdk = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) }
     val hornetWanted = hornetCheckout.isPresent || providers.gradleProperty("ftcsim.hornetPackage").isPresent ||
-        katanaCheckout.isPresent || providers.gradleProperty("ftcsim.katanaPackage").isPresent
+        katanaCheckout.isPresent || providers.gradleProperty("ftcsim.katanaPackage").isPresent ||
+        vortexCheckout.isPresent || providers.gradleProperty("ftcsim.vortexPackage").isPresent
     jvmArgumentProviders.add(CommandLineArgumentProvider {
         if (!hornetWanted || providers.gradleProperty("ftcsim.jdk").isPresent) {
             emptyList()

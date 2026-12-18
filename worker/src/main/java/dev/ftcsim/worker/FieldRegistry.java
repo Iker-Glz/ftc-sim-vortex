@@ -17,12 +17,23 @@ public final class FieldRegistry {
     public static final String NONE = "none";
 
     private final Map<String, Supplier<Field>> factories = new LinkedHashMap<>();
+    private final Map<String, String> displayNames = new LinkedHashMap<>();
 
     /** Makes {@code id} mean the fields that {@code factory} makes. */
     public FieldRegistry register(String id, Supplier<Field> factory) {
         if (id.equals(NONE) || factories.putIfAbsent(id, factory) != null) {
             throw new IllegalArgumentException("the field id '" + id + "' is already taken");
         }
+        return this;
+    }
+
+    /**
+     * Makes {@code id} mean the fields that {@code factory} makes, offered as {@code displayName} instead of the field's
+     * own name: the same field under another id, for another robot on it.
+     */
+    public FieldRegistry register(String id, String displayName, Supplier<Field> factory) {
+        register(id, factory);
+        displayNames.put(id, displayName);
         return this;
     }
 
@@ -40,7 +51,8 @@ public final class FieldRegistry {
         choices.add(new FieldChoice(NONE, "Bare floor", List.of(), List.of()));
         factories.forEach((id, factory) -> {
             FieldDescription description = factory.get().description();
-            choices.add(new FieldChoice(id, description.displayName(), description.startPoses(), description.humanActions()));
+            String name = displayNames.getOrDefault(id, description.displayName());
+            choices.add(new FieldChoice(id, name, description.startPoses(), description.humanActions()));
         });
         return choices;
     }

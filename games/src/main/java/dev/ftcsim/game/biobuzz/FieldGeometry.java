@@ -12,11 +12,12 @@ import java.util.List;
  * the middle of the field on the tiles, +X towards the audience, +Y towards the blue alliance wall, +Z up; so the
  * red alliance wall is at negative Y, as the red ALLIANCE AREA is on the left from the audience.
  *
- * <p>The playing area spans 144 inches. Wall-mounted elements retain their clearances from the field CAD.
+ * <p>The playing area spans 141.17 inches, between the inner faces of the field CAD's perimeter rails, which robots and
+ * pieces touch. Wall-mounted elements retain their clearances from the field CAD.
  */
 final class FieldGeometry {
 
-    static final double HALF_IN = 72.0;
+    static final double HALF_IN = 141.17 / 2.0;
     private static final double TAPE_EDGE = HALF_IN - 0.42;
     private static final double LOADING_FRONT = TAPE_EDGE - 11.0;
     private static final double GARDEN_INNER = TAPE_EDGE - 2.0;

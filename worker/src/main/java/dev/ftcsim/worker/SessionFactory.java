@@ -65,7 +65,7 @@ final class SessionFactory {
                 request.startX(), request.startY(), request.startHeading(), log);
     }
 
-    /** The robot the game of this field fixes: BIOBUZZ's on its field, Hornet's on any other. */
+    /** The robot the game of this field fixes: BIOBUZZ's on its field, Vortex's on its BIOBUZZ field, Hornet's on any other. */
     RobotSpec robot(String fieldId) {
         return RobotProfiles.forField(fieldId);
     }
@@ -90,14 +90,15 @@ final class SessionFactory {
 
     /**
      * What is known about the robot before anything runs. A robot without a chassis has no body in the world, which
-     * is told by a box with no size. I2C devices are not mapped, so none are listed.
+     * is told by a box with no size. I2C devices are not mapped, so none are listed. The picture is the one the robot
+     * names, else BIOBUZZ's for a robot with a turret and a box for one without.
      */
     static RobotInfo robotInfo(RobotSpec robot) {
         MecanumConfig box = robot.chassis();
+        String picture = !robot.picture().isEmpty() ? robot.picture() : robot.turret() == null ? "" : RobotInfo.BIOBUZZ_MODEL;
         return new RobotInfo(
                 robot.name(), box == null ? 0 : box.lengthM(), box == null ? 0 : box.widthM(), box == null ? 0 : box.heightM(),
-                List.copyOf(robot.motors().keySet()), List.copyOf(robot.servos().keySet()), List.of(),
-                robot.turret() == null ? "" : RobotInfo.BIOBUZZ_MODEL);
+                List.copyOf(robot.motors().keySet()), List.copyOf(robot.servos().keySet()), List.of(), picture);
     }
 
     private static Path path(String what, String reference) throws IOException {

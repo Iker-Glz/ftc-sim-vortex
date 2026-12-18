@@ -2,6 +2,7 @@ package dev.ftcsim.simulator.robot;
 
 import dev.ftcsim.contracts.hardware.HardwareDirectory;
 import dev.ftcsim.contracts.snapshot.RobotJoint;
+import dev.ftcsim.contracts.world.Vec3;
 import dev.ftcsim.mechanisms.CaptureSpec;
 import dev.ftcsim.mechanisms.LaunchSpec;
 import dev.ftcsim.mechanisms.Mechanisms;
@@ -34,6 +35,9 @@ import java.util.Objects;
  * @param colorSensors the colour sensors, each found by its name; none if the robot has none
  * @param limelight   the Limelight's mount and pipeline
  * @param joints      what the window's picture of the robot follows
+ * @param digitalSensors the beam sensors on the hubs' digital channels, each found by its name; none if the robot has none
+ * @param picture     the id of the picture the window draws the robot with ({@code RobotInfo#model}), or empty to let the
+ *                    window choose: the BIOBUZZ picture for a robot with a turret, a box for one without
  */
 public record RobotSpec(
         String name,
@@ -48,7 +52,9 @@ public record RobotSpec(
         ImuMount imu,
         List<ColorSensor> colorSensors,
         Limelight limelight,
-        Joints joints) {
+        Joints joints,
+        List<DigitalSensor> digitalSensors,
+        String picture) {
 
     public RobotSpec {
         hubs = List.copyOf(hubs);
@@ -59,6 +65,27 @@ public record RobotSpec(
         launches = List.copyOf(launches);
         colorSensors = List.copyOf(colorSensors);
         joints = joints == null ? Joints.NONE : joints;
+        digitalSensors = digitalSensors == null ? List.of() : List.copyOf(digitalSensors);
+        picture = picture == null ? "" : picture;
+    }
+
+    /** A robot with no beam sensors, drawn with the picture the window chooses. */
+    public RobotSpec(
+            String name,
+            List<HardwareDirectory.Hub> hubs,
+            MecanumConfig chassis,
+            Map<String, Motor> motors,
+            Map<String, Servo> servos,
+            Turret turret,
+            List<StorageSpec> storages,
+            List<CaptureSpec> captures,
+            List<LaunchSpec> launches,
+            ImuMount imu,
+            List<ColorSensor> colorSensors,
+            Limelight limelight,
+            Joints joints) {
+        this(name, hubs, chassis, motors, servos, turret, storages, captures, launches, imu, colorSensors, limelight, joints,
+                List.of(), "");
     }
 
     /**
@@ -70,16 +97,71 @@ public record RobotSpec(
      * @param flywheel the flywheel's motor, or null
      * @param intakeRatio, conveyorRatio, flywheelRatio motor turns to one turn of the roller, the rollers and the flywheel
      * @param servos   the positional servos by the joint each moves
+     * @param plate    the plate the colibri joints swing, or null for none
      */
     public record Joints(
             String intake, int intakeSign, double intakeRatio, String conveyor, int conveyorSign, double conveyorRatio, String flywheel,
-            int flywheelSign, double flywheelRatio, List<ServoJoint> servos) {
+            int flywheelSign, double flywheelRatio, List<ServoJoint> servos, Plate plate) {
 
         /** A robot whose picture has nothing to follow. */
-        public static final Joints NONE = new Joints(null, 1, 1.0, null, 1, 1.0, null, 1, 1.0, List.of());
+        public static final Joints NONE = new Joints(null, 1, 1.0, null, 1, 1.0, null, 1, 1.0, List.of(), null);
 
         public Joints {
             servos = List.copyOf(servos);
+        }
+
+        /** Joints whose colibri servos, if there are any, swing BIOBUZZ's plate. */
+        public Joints(
+                String intake, int intakeSign, double intakeRatio, String conveyor, int conveyorSign, double conveyorRatio, String flywheel,
+                int flywheelSign, double flywheelRatio, List<ServoJoint> servos) {
+            this(intake, intakeSign, intakeRatio, conveyor, conveyorSign, conveyorRatio, flywheel, flywheelSign, flywheelRatio, servos,
+                    servos.stream().anyMatch(s -> s.joint() == RobotJoint.COLIBRI_LEFT || s.joint() == RobotJoint.COLIBRI_RIGHT)
+                            ? Plate.BIOBUZZ_PRINT : null);
+        }
+    }
+
+    /**
+     * A plate hinged about the chassis's lateral axis that the colibri joints swing, which pieces and field elements meet:
+     * what takes the bottom POLLEN out of a FLOWER. It follows the average of the colibri joints, up to {@code maxRadians};
+     * at a joint value of 0 its centre is {@code offset} from the hinge, and positive values raise its nose. Metres in the
+     * robot frame.
+     *
+     * @param halfExtents half its depth (X), width (Y) and thickness (Z)
+     * @param pivot       where the hinge is
+     * @param offset      the plate's centre from the hinge with the joints at 0
+     * @param maxRadians  the highest it follows the joints to
+     */
+    public record Plate(Vec3 halfExtents, Vec3 pivot, Vec3 offset, double maxRadians) {
+
+        /**
+         * BIOBUZZ's print across its colibri arms: it spans the two CAD noses, and its depth and thickness are estimates.
+         * Above the CAD's 60-degree stowed pose the linkage rests out of the launcher's way, not behind the turret.
+         */
+        public static final Plate BIOBUZZ_PRINT = new Plate(
+                new Vec3(0.015, 0.212, 0.004), new Vec3(0.0225, 0, -0.1034), new Vec3(0.3311, 0, -0.0700), Math.toRadians(60.0));
+
+        public Plate {
+            Objects.requireNonNull(halfExtents, "halfExtents");
+            Objects.requireNonNull(pivot, "pivot");
+            Objects.requireNonNull(offset, "offset");
+        }
+    }
+
+    /**
+     * A sensor on a hub's digital channel that looks along one ray, such as a beam-break or an infrared proximity switch:
+     * it reads {@code detectedHigh} while a surface (a piece the robot carries or one on the field, a wall) is within
+     * {@code rangeM} of it, and the other level otherwise. Its position is in the robot frame (metres) and it looks
+     * level, {@code azimuthDegrees} from forward (90 is left).
+     */
+    public record DigitalSensor(
+            String name, int hubAddress, int channel, double x, double y, double z, double azimuthDegrees, double rangeM,
+            boolean detectedHigh) {
+
+        public DigitalSensor {
+            Objects.requireNonNull(name, "name");
+            if (!(rangeM > 0)) {
+                throw new IllegalArgumentException("digital sensor " + name + " needs a range above 0");
+            }
         }
     }
 
@@ -163,33 +245,42 @@ public record RobotSpec(
     /**
      * The robot's turret: what turns it, how, and what rides on it.
      *
-     * @param shafts         the names of the motor(s) or servo(s) that turn it, as robot code names them
-     * @param ratio          turns of each shaft for one turn of the turret
-     * @param sign           +1 when the shaft turning forward turns the turret to the left (counter-clockwise seen from above)
-     * @param axisX          where the turret turns about, metres ahead of the chassis centre
-     * @param axisY          and metres to the left of it
-     * @param cameraOnTurret whether the Limelight turns with it
-     * @param encoders       the absolute encoders on the turret, with their models spelled out
+     * @param shafts           the names of the motor(s) or servo(s) that turn it, as robot code names them
+     * @param ratio            turns of each shaft for one turn of the turret
+     * @param sign             +1 when the shaft turning forward turns the turret to the left (counter-clockwise seen from above)
+     * @param axisX            where the turret turns about, metres ahead of the chassis centre
+     * @param axisY            and metres to the left of it
+     * @param cameraOnTurret   whether the Limelight turns with it
+     * @param encoders         the absolute encoders on the turret, with their models spelled out
+     * @param zeroShaftRadians the shaft angle at which the turret faces forward: 0 for motors and continuous servos, and for
+     *                         positional servos the angle of the position robot code sends to face forward
      */
     public record Turret(
             List<String> shafts, double ratio, int sign, double axisX, double axisY, boolean cameraOnTurret,
-            List<TurretEncoder> encoders) {
+            List<TurretEncoder> encoders, double zeroShaftRadians) {
 
         public Turret {
             shafts = shafts == null ? List.of() : List.copyOf(shafts);
             encoders = List.copyOf(encoders);
         }
 
+        /** A turret that faces forward with its shafts at 0. */
+        public Turret(
+                List<String> shafts, double ratio, int sign, double axisX, double axisY, boolean cameraOnTurret,
+                List<TurretEncoder> encoders) {
+            this(shafts, ratio, sign, axisX, axisY, cameraOnTurret, encoders, 0.0);
+        }
+
         /** A turret turned by a single motor or servo, or none if {@code shaft} is null. */
         public Turret(
                 String shaft, double ratio, int sign, double axisX, double axisY, boolean cameraOnTurret,
                 List<TurretEncoder> encoders) {
-            this(shaft == null ? List.of() : List.of(shaft), ratio, sign, axisX, axisY, cameraOnTurret, encoders);
+            this(shaft == null ? List.of() : List.of(shaft), ratio, sign, axisX, axisY, cameraOnTurret, encoders, 0.0);
         }
 
         /** What turns the launcher, as the mechanisms know it. */
         public LaunchSpec.Turret aim() {
-            return new LaunchSpec.Turret(shafts, ratio, sign);
+            return new LaunchSpec.Turret(shafts, ratio, sign, zeroShaftRadians);
         }
 
         /** The turret's yaw, counter-clockwise from facing forward, when its shaft has turned {@code shaftAngleRad}. */
