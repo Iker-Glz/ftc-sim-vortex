@@ -196,8 +196,8 @@ class RobotProfilesTest {
                         "BR", wheel(3, WheelPosition.REAR_RIGHT, -1),
                         "Intake", shaft(0, BARE, 6.0e-5 / (3.7 * 3.7), rollerFriction()),
                         "indexer", shaft(1, BARE, 4.0e-5 / (3.7 * 3.7), rollerFriction()),
-                        "S1", shaft(2, BARE, 5.0e-5, 5.54e-5),
-                        "S2", shaft(3, BARE, 5.0e-5, 5.54e-5)),
+                        "S1", shaft(2, BARE, RobotProfiles.VORTEX_FLYWHEEL_INERTIA_KGM2, RobotProfiles.VORTEX_FLYWHEEL_DRAG_NMS_PER_RAD),
+                        "S2", shaft(3, BARE, RobotProfiles.VORTEX_FLYWHEEL_INERTIA_KGM2, RobotProfiles.VORTEX_FLYWHEEL_DRAG_NMS_PER_RAD)),
                 spec.motors());
         assertEquals(
                 Map.of(
@@ -220,15 +220,21 @@ class RobotProfilesTest {
 
         LaunchSpec launch = spec.launches().getFirst();
         assertEquals(
-                List.of(new LaunchSpec.Wheel("S1", 0.0497, -1), new LaunchSpec.Wheel("S2", 0.0497, -1)), launch.wheels(),
+                List.of(new LaunchSpec.Wheel("S1", 0.0567, -1), new LaunchSpec.Wheel("S2", 0.0567, -1)), launch.wheels(),
                 "the team code reverses both shooter motors");
         assertEquals(0.70, launch.efficiency());
         assertEquals(new LaunchSpec.Hood("hood", 30.0, Math.toRadians(50.0), Math.toRadians(10.0)), launch.hood());
         assertEquals(new Vec3(-0.020, 0.0, 0.148), launch.muzzle());
         assertEquals(List.of(Condition.atLeast("indexer", 20.0 * 3.7)), launch.active());
         assertEquals(turret.aim(), launch.turret());
-        // 640 ticks a second of a 28-count motor, the team's target speed, sends a piece out at 5 m/s.
-        assertEquals(5.0, 640.0 / 28.0 * 2 * Math.PI * 0.0497 * 0.70, 0.01);
+        // 640 ticks a second of a 28-count motor, the team's target speed, sends a piece out at 5.7 m/s.
+        assertEquals(5.7, 640.0 / 28.0 * 2 * Math.PI * 0.0567 * 0.70, 0.01);
+        // The flywheel's drag leaves the motor's curve nothing at full power and 1192 ticks/s, where the team's KV puts it.
+        DcMotor bare = MotorCatalog.motor(BARE);
+        double fullPower = 1.0 / 0.000839 / 28.0 * 2 * Math.PI;
+        assertEquals(bare.stallTorqueNm() * (1 - fullPower / bare.freeSpeedRadPerSec()),
+                RobotProfiles.VORTEX_FLYWHEEL_DRAG_NMS_PER_RAD * fullPower, 1e-12);
+        assertEquals(5.0e-4, RobotProfiles.VORTEX_FLYWHEEL_INERTIA_KGM2);
 
         StorageSpec storage = spec.storages().getFirst();
         assertEquals(4, storage.capacity());

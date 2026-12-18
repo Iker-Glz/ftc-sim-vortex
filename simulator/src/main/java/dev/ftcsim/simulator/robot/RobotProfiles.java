@@ -151,15 +151,31 @@ public final class RobotProfiles {
 
     /**
      * The launch's surface speed per radian of a shooter motor, fitted: with {@link #VORTEX_LAUNCH_EFFICIENCY} a piece
-     * leaves at 5.0 m/s at the team's 640 ticks/s target, which lands it in the HIVE from the 43 to 50 inches the autos
-     * shoot from (and matches the 5.5 m/s the team's shot table implies). The CAD's 2:1 belt to a 72 mm wheel would give
-     * 0.018 m and 2.6 m/s, too slow to reach the HIVE, and the team's KV (full power at about 1190 ticks/s) also says the
-     * motor turns faster per count than 28 counts per turn: the CAD or the encoder is not what the robot has.
+     * leaves at 5.7 m/s at the team's steady 640 ticks/s, which puts the main autonomous's four preloads into the HIVE
+     * from its first spot and most of its later shots into the other CELL once the HIVE has tipped (0.0556 to 0.0578 m
+     * all do; the team's shot table implies 5.5 m/s). The CAD's 2:1 belt to a 72 mm wheel would give 0.018 m and 2.6 m/s,
+     * too slow to reach the HIVE, and the team's KV (full power at about 1190 ticks/s) also says the motor turns faster
+     * per count than 28 counts per turn: the CAD or the encoder is not what the robot has.
      */
-    public static final double VORTEX_LAUNCH_RADIUS_M = 0.0497;
+    public static final double VORTEX_LAUNCH_RADIUS_M = 0.0567;
 
     /** The share of the surface speed a piece leaves with, as BIOBUZZ's. */
     public static final double VORTEX_LAUNCH_EFFICIENCY = 0.70;
+
+    /**
+     * The drag on each shooter motor, fitted to the team's feedforward: {@code ShooterControl.KV = 0.000839} power per
+     * tick a second puts full power at 1192 ticks/s, so the drag is the torque the motor's curve has left at that speed.
+     * Holding the team's 640 ticks/s then takes the 54% power the feedforward gives, as on the robot; with a free-running
+     * flywheel the team's controller held 18 ticks/s over its target and overshot after every shot.
+     */
+    public static final double VORTEX_FLYWHEEL_DRAG_NMS_PER_RAD = flywheelDrag(1.0 / 0.000839);
+
+    /**
+     * What each shooter motor turns, its share of the flywheel seen at the motor, fitted: a piece then takes about 3% of
+     * the flywheel's speed, so the four the robot fires within a tenth of a second leave at nearly one speed, as a
+     * robot that scores all four must. A tenth of this, about what the CAD's 72 mm wheel would be, lost 13% a piece.
+     */
+    public static final double VORTEX_FLYWHEEL_INERTIA_KGM2 = 5.0e-4;
 
     /** Servo turns to one turn of Vortex's hood, estimated: 300 degrees of servo for 10 degrees of hood. */
     public static final double VORTEX_HOOD_RATIO = 30.0;
@@ -385,8 +401,8 @@ public final class RobotProfiles {
         motors.put("BR", wheel(3, WheelPosition.REAR_RIGHT, -1));
         motors.put("Intake", shaft(0, YELLOW_JACKET, 6.0e-5 / (intakeRatio * intakeRatio), rollerFriction(YELLOW_JACKET)));
         motors.put("indexer", shaft(1, YELLOW_JACKET, 4.0e-5 / (indexerRatio * indexerRatio), rollerFriction(YELLOW_JACKET)));
-        motors.put("S1", shaft(2, YELLOW_JACKET, 5.0e-5, 5.54e-5));
-        motors.put("S2", shaft(3, YELLOW_JACKET, 5.0e-5, 5.54e-5));
+        motors.put("S1", shaft(2, YELLOW_JACKET, VORTEX_FLYWHEEL_INERTIA_KGM2, VORTEX_FLYWHEEL_DRAG_NMS_PER_RAD));
+        motors.put("S2", shaft(3, YELLOW_JACKET, VORTEX_FLYWHEEL_INERTIA_KGM2, VORTEX_FLYWHEEL_DRAG_NMS_PER_RAD));
 
         Map<String, Servo> servos = new LinkedHashMap<>();
         servos.put("turret", new Servo(CONTROL_HUB, 0, ServoCatalog.AXON_MINI_PLUS, true, false));
@@ -430,8 +446,8 @@ public final class RobotProfiles {
                 List.of(
                         new ServoJoint(RobotJoint.HOOD, "hood", VORTEX_HOOD_RATIO, 0.0, VORTEX_HOOD_RANGE_RADIANS),
                         new ServoJoint(RobotJoint.STOPPER, "Stopper", 1.0, 0.0),
-                        new ServoJoint(RobotJoint.COLIBRI_LEFT, "flowerL", 1.0, VORTEX_FLOWER_REST_RADIANS),
-                        new ServoJoint(RobotJoint.COLIBRI_RIGHT, "flowerR", 1.0, VORTEX_FLOWER_REST_RADIANS)),
+                        new ServoJoint(RobotJoint.COLIBRI_LEFT, "flowerL", 1.0, Math.toRadians(Double.parseDouble(System.getProperty("ftcsim.scanArm", "-41")) - 60.0)),
+                        new ServoJoint(RobotJoint.COLIBRI_RIGHT, "flowerR", 1.0, Math.toRadians(Double.parseDouble(System.getProperty("ftcsim.scanArm", "-41")) - 60.0))),
                 VORTEX_FLOWER_RAMP);
 
         return new RobotSpec(
@@ -508,6 +524,13 @@ public final class RobotProfiles {
 
     private static Motor shaft(int port, String model, double loadInertiaKgM2, double frictionNmsPerRad) {
         return new Motor(EXPANSION_HUB, port, model, null, new Shaft(loadInertiaKgM2, frictionNmsPerRad));
+    }
+
+    /** The viscous drag that holds a bare Yellow Jacket at {@code ticksPerSecond} on full power: what its curve has left there. */
+    private static double flywheelDrag(double ticksPerSecond) {
+        DcMotor motor = MotorCatalog.motor(YELLOW_JACKET);
+        double speed = ticksPerSecond / 28.0 * 2.0 * Math.PI;
+        return motor.stallTorqueNm() * (1.0 - speed / motor.freeSpeedRadPerSec()) / speed;
     }
 
     /** Five percent of the motor's own curve (stall torque over free speed), estimated for rollers. */
