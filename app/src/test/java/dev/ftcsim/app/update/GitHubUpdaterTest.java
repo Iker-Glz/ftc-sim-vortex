@@ -76,7 +76,7 @@ class GitHubUpdaterTest {
         String name = "FTC-Sim-" + tag.substring(1) + "-Setup.exe";
         files.put("/download/" + name, installer);
         files.put("/download/SHA256SUMS.txt", (checksumLine == null ? "" : checksumLine.replace("<name>", name) + "\n").getBytes(StandardCharsets.UTF_8));
-        files.put("/repos/Overture-7421/FTC-Sim/releases/latest", String.format("""
+        files.put("/repos/Iker-Glz/ftc-sim-vortex/releases/latest", String.format("""
                 {"tag_name": "%s", "draft": false, "prerelease": false, "assets": [
                   {"name": "%s", "size": %d, "browser_download_url": "%s/download/%s"},
                   {"name": "FTC-Sim-%s.zip", "size": 5, "browser_download_url": "%s/download/zip"},
@@ -89,7 +89,7 @@ class GitHubUpdaterTest {
     }
 
     private GitHubUpdater updater(String current) {
-        GitHubUpdater updater = new GitHubUpdater(base, "Overture-7421/FTC-Sim", Version.parse(current), updates, launched::add);
+        GitHubUpdater updater = new GitHubUpdater(base, "Iker-Glz/ftc-sim-vortex", Version.parse(current), updates, launched::add);
         updater.addListener(seen::add);
         return updater;
     }
@@ -131,14 +131,14 @@ class GitHubUpdaterTest {
 
     @Test
     void aReleaseWithoutItsInstallerOrItsChecksumsOrFromAnotherHostIsNotOffered() throws Exception {
-        files.put("/repos/Overture-7421/FTC-Sim/releases/latest", """
+        files.put("/repos/Iker-Glz/ftc-sim-vortex/releases/latest", """
                 {"tag_name": "v1.2.0", "assets": [{"name": "FTC-Sim.zip", "size": 5, "browser_download_url": "%s/download/zip"}]}
                 """.formatted(base).getBytes(StandardCharsets.UTF_8));
         GitHubUpdater updater = updater("1.1.0");
         updater.checkNow();
         assertEquals(Status.NONE, updater.status(), "no installer");
 
-        files.put("/repos/Overture-7421/FTC-Sim/releases/latest", """
+        files.put("/repos/Iker-Glz/ftc-sim-vortex/releases/latest", """
                 {"tag_name": "v1.2.0", "assets": [
                   {"name": "%s", "size": 5, "browser_download_url": "https://evil.example.com/%s"},
                   {"name": "SHA256SUMS.txt", "size": 5, "browser_download_url": "%s/download/SHA256SUMS.txt"}]}
@@ -146,7 +146,7 @@ class GitHubUpdaterTest {
         updater.checkNow();
         assertEquals(Status.NONE, updater.status(), "an installer from a host that is not GitHub");
 
-        files.put("/repos/Overture-7421/FTC-Sim/releases/latest", """
+        files.put("/repos/Iker-Glz/ftc-sim-vortex/releases/latest", """
                 {"tag_name": "v1.2.0", "prerelease": true, "assets": []}
                 """.getBytes(StandardCharsets.UTF_8));
         updater.checkNow();

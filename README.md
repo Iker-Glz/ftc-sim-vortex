@@ -16,7 +16,7 @@ around it and nothing else: driving, path following and mechanism logic stay the
 
 ## Using it
 
-**Start.** Download `FTC-Sim-<version>-Setup.exe` from the [latest release](https://github.com/Overture-7421/FTC-Sim/releases/latest)
+**Start.** Download `FTC-Sim-<version>-Setup.exe` from the [latest release](https://github.com/Iker-Glz/ftc-sim-vortex/releases/latest)
 and run it (it installs for you alone, no administrator rights; Windows may warn once that the publisher is unknown: More
 info, Run anyway), then start FTC-Sim from the Start menu. The zip in the release also works: Extract All and double-click
 `FTC-Sim.cmd`. FTC-Sim offers a newer release in its window and installs it when you say so (`--no-update-check` turns the

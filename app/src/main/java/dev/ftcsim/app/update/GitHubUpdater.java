@@ -44,7 +44,7 @@ import java.util.regex.Pattern;
  */
 public final class GitHubUpdater implements UpdateService {
     /** The repository the releases are in. */
-    public static final String REPOSITORY = "Overture-7421/FTC-Sim";
+    public static final String REPOSITORY = "Iker-Glz/ftc-sim-vortex";
     /** The installer's name in a release: {@code FTC-Sim-<version>-Setup.exe}. */
     public static final Pattern INSTALLER_NAME = Pattern.compile("FTC-Sim-(\\d[0-9A-Za-z.+-]*)-Setup\\.exe");
     /** The file of a release that lists the SHA-256 of its other files, one {@code <hex>  <name>} line each. */
