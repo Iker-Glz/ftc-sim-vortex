@@ -173,39 +173,6 @@ class VortexTests {
     }
 
     @Test
-    @Timeout(1200)
-    void probeArm() throws Exception {
-        RobotProgram program = VortexFixture.program(VortexFixture.prepared());
-        for (String arm : new String[] {"-41", "-43", "-45", "-47", "-49"}) {
-            System.setProperty("ftcsim.scanArm", arm);
-            try (TestSessions.Handle handle = open(program, Alliance.RED, fieldPose(54.7412, 6.285, 180.0))) {
-                SimulationSession session = handle.session;
-                session.armMatch("AutoMain", "Drive");
-                session.runFor(2 * SECOND);
-                session.startMatch();
-                int corner = 0, f1 = 0, f2 = 0, cell = 0, stackAt175 = -1;
-                for (int tenth = 1; tenth <= 290; tenth++) {
-                    session.runFor(SECOND / 10);
-                    int held = held(session);
-                    if (tenth > 40 && tenth <= 85) corner = Math.max(corner, held);
-                    if (tenth > 105 && tenth <= 150) f1 = Math.max(f1, held);
-                    if (tenth > 170 && tenth <= 215) f2 = Math.max(f2, held);
-                    if (scoreCount(session, "HIVE TIP in AUTO") > 0) cell = Math.max(cell, scoreCount(session, "POLLEN and NECTAR in CELL"));
-                    if (tenth == 175) {
-                        stackAt175 = 0;
-                        for (BodyState b : session.snapshot().bodies()) {
-                            if (b.kind() == 101 && Math.hypot(b.x() - 0.594, b.y() + 1.730) < 0.03) stackAt175++;
-                        }
-                    }
-                }
-                report("PROBE arm " + arm + ": corner " + corner + ", FLOWER 1 " + f1 + ", pieces still on FLOWER 2 at 17.5 s " + stackAt175
-                        + ", FLOWER 2 " + f2 + ", most in the CELL after the TIP " + cell + ", LEAVE " + scoreCount(session, "LEAVE")
-                        + ", AUTO PARK " + scoreCount(session, "AUTO PARK"));
-            }
-        }
-    }
-
-    @Test
     void theMainAutoShootsItsPreloadsAtTheHiveAndCollectsFromTheCorner() throws Exception {
         RobotProgram program = VortexFixture.program(VortexFixture.prepared());
         // AutoMain starts at its first shooting spot on the audience side, the side the red HIVE's upward CELL opens to,
@@ -228,6 +195,10 @@ class VortexTests {
             int mostHeldAfter = 0;
             int mostInCell = 0;
             int mostInCellAfterTip = 0;
+            int mostHeldFromCorner = 0;
+            int inCellBeforeSecondShot = -1;
+            int mostHeldFromSecondFlower = 0;
+            int mostInCellAfterSecondShot = 0;
             for (int tenth = 1; tenth <= 300; tenth++) {
                 session.runFor(SECOND / 10);
                 if (tenth % 10 == 0) {
@@ -244,6 +215,18 @@ class VortexTests {
                 if (tenth == 30) {
                     heldAfterFirstShot = held(session);
                 }
+                if (tenth > 175 && tenth <= 225) {
+                    mostHeldFromSecondFlower = Math.max(mostHeldFromSecondFlower, held(session));
+                }
+                if (tenth == 78) {
+                    inCellBeforeSecondShot = scoreCount(session, "POLLEN and NECTAR in CELL");
+                }
+                if (tenth > 78 && tenth <= 105) {
+                    mostInCellAfterSecondShot = Math.max(mostInCellAfterSecondShot, scoreCount(session, "POLLEN and NECTAR in CELL"));
+                }
+                if (tenth > 30 && tenth <= 80) {
+                    mostHeldFromCorner = Math.max(mostHeldFromCorner, held(session));
+                }
                 if (tenth > 30) {
                     mostHeldAfter = Math.max(mostHeldAfter, held(session));
                 }
@@ -254,7 +237,8 @@ class VortexTests {
             }
             report("AutoMain: held 1.5 s into AUTO " + heldBeforeFirstShot + ", held after the first shot " + heldAfterFirstShot
                     + ", in the CELL " + inCellBeforeFirstShot + " before the first shot and " + mostInCellAfterFirstShot + " after"
-                    + ", most held later " + mostHeldAfter
+                    + ", most held from the corner " + mostHeldFromCorner
+                    + ", in the other CELL " + inCellBeforeSecondShot + " before the second shot and " + mostInCellAfterSecondShot + " after" + ", most held later " + mostHeldAfter + ", most held from the second FLOWER " + mostHeldFromSecondFlower
                     + ", most pieces in the CELL " + mostInCell + ", most in the other CELL after the TIP " + mostInCellAfterTip
                     + ", HIVE TIPs in AUTO " + scoreCount(session, "HIVE TIP in AUTO")
                     + ", score " + session.score());
@@ -264,10 +248,18 @@ class VortexTests {
             // robot (docs/robots/vortex.md).
             assertTrue(mostInCellAfterFirstShot - inCellBeforeFirstShot >= 3,
                     "the preloads go into the CELL: " + inCellBeforeFirstShot + " before, " + mostInCellAfterFirstShot + " after");
-            assertTrue(mostHeldAfter >= 1, "the path through the red corner picks pieces up from the GARDEN: " + mostHeldAfter);
+            // The GARDEN's four POLLEN lie along the audience wall 4.4 inches off the path's line; the roller's vectored wheels
+            // reach 5.5 inches either side.
+            assertEquals(4, mostHeldFromCorner, "the path through the red corner picks up the GARDEN's four POLLEN");
             // The first shot tips the HIVE; the second and third, from the far side, go into the CELL that rises. They leave
             // while the robot still brakes into its spot (Follow ends at the path's parametric end) at the steady 640 ticks/s.
             assertTrue(mostInCellAfterTip >= 3, "the later shots go into the other CELL: " + mostInCellAfterTip);
+            // The second shot, from 30 degrees off that CELL's axis, has the least room: the turret's fitted travel puts all
+            // four in, as on the robot.
+            assertEquals(4, mostInCellAfterSecondShot - inCellBeforeSecondShot, "the second shot puts the corner's four into the other CELL");
+            // The ramp's reach is fitted so that grabflower3, which stops with the FLOWER 12.0 in ahead, takes the stack as the
+            // robot does. Sliding in along the wall, its ramp still knocks the bottom POLLEN away first (docs/robots/vortex.md).
+            assertTrue(mostHeldFromSecondFlower >= 3, "the second FLOWER gives its stack: " + mostHeldFromSecondFlower);
             assertEquals(1, scoreCount(session, "LEAVE"), "the robot left its spot");
             assertEquals(List.of(), session.problems());
             assertEquals(List.of(), session.unmapped());
@@ -349,7 +341,7 @@ class VortexTests {
             session.runFor(SECOND);
             double lowered = jointDegrees(session, RobotJoint.COLIBRI_LEFT);
             report("flower lowered: " + trace(session));
-            assertEquals(-41.0, lowered, 3.0, "POSITION_IN lowers the ramp to the floor");
+            assertEquals(-35.0, lowered, 3.0, "POSITION_IN lowers the ramp to the floor");
             session.setGamepad(1, GamepadState.NEUTRAL);
             session.runFor(SECOND);
             assertTrue(jointDegrees(session, RobotJoint.COLIBRI_LEFT) > 120.0, "releasing the bumper folds the arms up again");
@@ -364,6 +356,9 @@ class VortexTests {
                 mostInCell = Math.max(mostInCell, scoreCount(session, "POLLEN and NECTAR in CELL"));
             }
             report("after shooting: " + trace(session));
+            assertEquals(0, held(session), "the right trigger shoots everything");
+            assertEquals("false", telemetry(session, "Laser Detected"), "nothing is in front of the laser once the magazine is empty");
+            // Checked here: a piece the HIVE spills when it tips can roll back into the front roller afterwards.
             session.setGamepad(1, GamepadState.NEUTRAL);
             for (int quarter = 0; quarter < 12; quarter++) {
                 session.runFor(SECOND / 4);
@@ -371,8 +366,6 @@ class VortexTests {
             }
             int tips = scoreCount(session, "HIVE TIP in TELEOP");
             report("most pieces in the CELL " + mostInCell + ", HIVE TIPs in TELEOP " + tips);
-            assertEquals(0, held(session), "the right trigger shoots everything");
-            assertEquals("false", telemetry(session, "Laser Detected"), "nothing is in front of the laser once the magazine is empty");
             // Three NECTAR start in the CELL; two or three POLLEN more tip the HIVE, which empties the CELL again.
             assertTrue(tips >= 1 || mostInCell >= 5, "the preloads go into the CELL: most " + mostInCell + ", TIPs " + tips);
 

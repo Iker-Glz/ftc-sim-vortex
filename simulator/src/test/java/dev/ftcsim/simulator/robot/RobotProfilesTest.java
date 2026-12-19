@@ -210,13 +210,14 @@ class RobotProfilesTest {
                         "led", new Servo(2, 0, ServoCatalog.AXON_MINI_PLUS, true, false)),
                 spec.servos());
 
-        // The team code sends 0.5 + angle / 320 to both servos: 0.5 faces forward and the turret turns 320 degrees over the travel.
+        // The team code sends 0.5 + angle / 320 to both servos: 0.5 faces forward.
         Turret turret = spec.turret();
-        assertEquals(new Turret(List.of("turret", "turret2"), 1.2 * 300.0 / 320.0, 1, -0.02365, 0.0, false, List.of(), Math.toRadians(150.0)), turret);
+        assertEquals(new Turret(List.of("turret", "turret2"), 1.2, 1, -0.02365, 0.0, false, List.of(), Math.toRadians(150.0)), turret);
         assertEquals(0.0, turret.aim().yawRadians(0.5 * Math.toRadians(300.0)), 1e-12);
-        // The code sends servo degrees out of 320; the CAD's 1.2 gearing turns the turret five sixths of that.
-        assertEquals(Math.toRadians(75.0), turret.aim().yawRadians((0.5 + 90.0 / 320.0) * Math.toRadians(300.0)), 1e-12, "the code's 90 degrees");
-        assertEquals(Math.toRadians(-110.0 / 1.2), turret.aim().yawRadians((0.5 - 110.0 / 320.0) * Math.toRadians(300.0)), 1e-12, "the code's -110 degrees");
+        // The code sends servo degrees out of 320 to servos that travel 300; the CAD's 1.2 gearing turns the turret five sixths
+        // of the servo, so the code's 90 degrees turn the turret 90 / 1.28.
+        assertEquals(Math.toRadians(90.0 / 1.28), turret.aim().yawRadians((0.5 + 90.0 / 320.0) * Math.toRadians(300.0)), 1e-12, "the code's 90 degrees");
+        assertEquals(Math.toRadians(-110.0 / 1.28), turret.aim().yawRadians((0.5 - 110.0 / 320.0) * Math.toRadians(300.0)), 1e-12, "the code's -110 degrees");
 
         LaunchSpec launch = spec.launches().getFirst();
         assertEquals(
@@ -251,7 +252,7 @@ class RobotProfilesTest {
                         new StorageSpec.Drive("indexer", 0.02 / 3.7, 1, 0.20, storage.lengthMeters())),
                 storage.drives(), "the team code reverses the intake motor, not the indexer");
         assertEquals(
-                new CaptureSpec("front", "magazine", new Volume(new Vec3(0.225, 0.0, -0.124), new Vec3(0.05, 0.10, 0.05)),
+                new CaptureSpec("front", "magazine", new Volume(new Vec3(0.225, 0.0, -0.124), new Vec3(0.05, 0.139, 0.05)),
                         List.of(Condition.atMost("Intake", -10.0 * 3.7)), 0.06, 0.085),
                 spec.captures().getFirst());
 
@@ -263,11 +264,11 @@ class RobotProfilesTest {
                 List.of(
                         new ServoJoint(RobotJoint.HOOD, "hood", 30.0, 0.0, Math.toRadians(10.0)),
                         new ServoJoint(RobotJoint.STOPPER, "Stopper", 1.0, 0.0),
-                        new ServoJoint(RobotJoint.COLIBRI_LEFT, "flowerL", 1.0, Math.toRadians(-101.0)),
-                        new ServoJoint(RobotJoint.COLIBRI_RIGHT, "flowerR", 1.0, Math.toRadians(-101.0))),
+                        new ServoJoint(RobotJoint.COLIBRI_LEFT, "flowerL", 1.0, Math.toRadians(-95.0)),
+                        new ServoJoint(RobotJoint.COLIBRI_RIGHT, "flowerR", 1.0, Math.toRadians(-95.0))),
                 spec.joints().servos());
         assertEquals(
-                new RobotSpec.Plate(new Vec3(0.031, 0.125, 0.004), new Vec3(0.17675, 0.0, -0.0157), new Vec3(0.176, 0.0, 0.0), Math.PI),
+                new RobotSpec.Plate(new Vec3(0.031, 0.125, 0.004), new Vec3(0.17675, 0.0, -0.0157), new Vec3(0.206, 0.0, 0.0), Math.PI),
                 spec.joints().plate());
         assertEquals("vortex", spec.picture());
     }

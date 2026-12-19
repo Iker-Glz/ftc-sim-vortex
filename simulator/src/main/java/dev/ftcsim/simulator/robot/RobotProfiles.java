@@ -131,14 +131,14 @@ public final class RobotProfiles {
     public static final double VORTEX_TURRET_AXIS_X = -0.02365;
 
     /**
-     * Servo turns to one turn of Vortex's turret, for the catalogue's 300-degree servo. The CAD's gears give 1.2 (40:24 to
-     * the pinion, 40:80 to the ring) and the team code gives the servo 320 degrees of travel ({@code Turret.SERVO_RANGE}),
-     * so a full stroke turns the turret 320 / 1.2 = 267 degrees. The code takes servo degrees for turret degrees; with its
-     * 15.3-inch turret offset that still aims within 4 degrees of the HIVE from each spot it shoots from, as the robot
-     * scores there, and 320 degrees of turret would not (docs/robots/vortex.md). The CAD's SWYFT SR-Servo-01 has no
-     * published travel.
+     * Servo turns to one turn of Vortex's turret: the CAD's gears (40:24 to the pinion, 40:80 to the ring) on the
+     * catalogue's 300-degree servo, so a full stroke turns the turret 250 degrees. The CAD's SWYFT SR-Servo-01 has no
+     * published travel, so it is fitted to the shots: the team code takes 320 servo degrees for 320 turret degrees
+     * ({@code Turret.SERVO_RANGE}), and with its 15.3-inch turret offset the robot scores all three of {@code AutoMain}'s
+     * shots that reach the HIVE. A travel of 290 to 315 degrees does that in the simulator; 320 drops a piece from each of
+     * the second and third shots, 280 misses with the first (docs/robots/vortex.md).
      */
-    public static final double VORTEX_TURRET_RATIO = 1.2 * 300.0 / 320.0;
+    public static final double VORTEX_TURRET_RATIO = 1.2;
 
     /** The turret faces forward with its servos at position 0.5, 150 degrees of their 300, as the team code sends. */
     public static final double VORTEX_TURRET_ZERO_RADIANS = Math.toRadians(150.0);
@@ -194,11 +194,12 @@ public final class RobotProfiles {
 
     /**
      * The flower arms' angle above level with their servos at position 0. The team code's {@code Flower.POSITION_IN} (0.2),
-     * which its FLOWER command uses, tilts them 41 degrees down so the ramp's front edge is just off the floor in front;
-     * {@code POSITION_OUT} (0.85), at init and the rest of the time, folds them up and back 154 degrees, inside the robot's
-     * 18 inches. Estimated from the CAD's arm and ramp, with 1:1 gears to 300-degree servos; positive raises the ramp.
+     * which its FLOWER command uses, tilts them 35 degrees down so the ramp's front edge is just off the floor in front;
+     * {@code POSITION_OUT} (0.85), at init and the rest of the time, folds them up and back 160 degrees, inside the robot's
+     * 18 inches. With 1:1 gears to 300-degree servos; positive raises the ramp. The angle goes with the ramp's fitted reach
+     * ({@link #VORTEX_FLOWER_RAMP}): it keeps the front edge where the CAD's 41 degrees put it above the floor.
      */
-    public static final double VORTEX_FLOWER_REST_RADIANS = Math.toRadians(-41.0 - 0.2 * 300.0);
+    public static final double VORTEX_FLOWER_REST_RADIANS = Math.toRadians(-35.0 - 0.2 * 300.0);
 
     /** Vortex's robot holds four POLLEN, the fourth in front of its laser, which is how the team code knows it is full. */
     public static final int VORTEX_CAPACITY = 4;
@@ -221,10 +222,14 @@ public final class RobotProfiles {
 
     /**
      * The ramp across the front of the flower arms (the CAD's "rampa flower", 250 mm wide), on arms that pivot 176.75 mm
-     * ahead of the wheels' centre; how far the ramp is from the pivot is measured on the CAD, its thickness estimated.
+     * ahead of the wheels' centre; its thickness is estimated. How far it reaches is fitted, not measured: 30 mm further
+     * from the pivot than the CAD's 176 mm, so that lowered its front edge is 14.6 in ahead of the robot's centre instead
+     * of 13.1. The team's robot takes the whole stack from {@code AutoMain}'s second FLOWER, where it stops with the FLOWER
+     * 12.0 in ahead, and with the CAD's reach no ball climbs to the roller from there. 25 to 35 mm takes the stack without
+     * losing a piece at the first FLOWER, 45 mm loses one (docs/robots/vortex.md).
      */
     public static final RobotSpec.Plate VORTEX_FLOWER_RAMP = new RobotSpec.Plate(
-            new Vec3(0.031, 0.125, 0.004), new Vec3(0.17675, 0.0, -0.0157), new Vec3(0.176, 0.0, 0.0), Math.PI);
+            new Vec3(0.031, 0.125, 0.004), new Vec3(0.17675, 0.0, -0.0157), new Vec3(0.206, 0.0, 0.0), Math.PI);
 
     /** Vortex's Limelight: not in the CAD (only its mount is), so estimated: at the front, looking forward 20 degrees up. */
     public static final CameraMount VORTEX_CAMERA = new CameraMount(0.17, 0.0, 0.06, 0.0, 20.0, 0.0);
@@ -425,8 +430,10 @@ public final class RobotProfiles {
                         new StorageSpec.Drive("indexer", 0.02 / indexerRatio, 1, 0.20, pathLength)),
                 new StorageSpec.Turned(VORTEX_GATE_POINT, VORTEX_TURRET_AXIS_X, 0.0),
                 new StorageSpec.Gate(VORTEX_GATE_POINT, "Stopper", VORTEX_STOPPER_OPEN_RADIANS));
+        // The front roller's wheels span 278 mm in the CAD (2" vectored wheels out to 139 mm either side of the middle, which
+        // draw a piece in from there to the column), so it takes a piece whose centre is within 139 mm of the middle.
         CaptureSpec capture = new CaptureSpec(
-                INTAKE, STORAGE, new Volume(new Vec3(0.225, 0.0, -0.124), new Vec3(0.05, 0.10, 0.05)),
+                INTAKE, STORAGE, new Volume(new Vec3(0.225, 0.0, -0.124), new Vec3(0.05, 0.139, 0.05)),
                 List.of(Condition.atMost("Intake", -10.0 * intakeRatio)), 0.06, 0.085);
         LaunchSpec launch = new LaunchSpec(
                 LAUNCHER, STORAGE,
@@ -446,8 +453,8 @@ public final class RobotProfiles {
                 List.of(
                         new ServoJoint(RobotJoint.HOOD, "hood", VORTEX_HOOD_RATIO, 0.0, VORTEX_HOOD_RANGE_RADIANS),
                         new ServoJoint(RobotJoint.STOPPER, "Stopper", 1.0, 0.0),
-                        new ServoJoint(RobotJoint.COLIBRI_LEFT, "flowerL", 1.0, Math.toRadians(Double.parseDouble(System.getProperty("ftcsim.scanArm", "-41")) - 60.0)),
-                        new ServoJoint(RobotJoint.COLIBRI_RIGHT, "flowerR", 1.0, Math.toRadians(Double.parseDouble(System.getProperty("ftcsim.scanArm", "-41")) - 60.0))),
+                        new ServoJoint(RobotJoint.COLIBRI_LEFT, "flowerL", 1.0, VORTEX_FLOWER_REST_RADIANS),
+                        new ServoJoint(RobotJoint.COLIBRI_RIGHT, "flowerR", 1.0, VORTEX_FLOWER_REST_RADIANS)),
                 VORTEX_FLOWER_RAMP);
 
         return new RobotSpec(
