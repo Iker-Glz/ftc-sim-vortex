@@ -134,6 +134,40 @@ class ProjectSnapshotTest {
         assertFalse(Files.exists(project.resolve("work")));
     }
 
+    /** GitHub's Windows runners give a temp folder like {@code C:\Users\RUNNER~1\...}, which the real path writes in full. */
+    @Test
+    void aWorkspaceInsideTheProjectGivenByItsShortNameIsRefused(@TempDir Path temp) throws IOException, InterruptedException {
+        Path project = project(temp);
+        Files.createDirectories(project.resolve("long folder name"));
+        Process shortName = new ProcessBuilder("cmd", "/d", "/c", "for %I in (\"" + project.resolve("long folder name") + "\") do @echo %~sI")
+                .redirectErrorStream(true).start();
+        Path workParent = Path.of(new String(shortName.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip());
+        shortName.waitFor();
+        assumeTrue(!workParent.getFileName().toString().equals("long folder name"), "this drive does not make short names");
+
+        ImportException refused = assertThrows(
+                ImportException.class, () -> ProjectSnapshot.create(project, workParent.resolve("snapshot"), ImportProgress.SILENT));
+
+        assertEquals(ImportException.Failure.INVALID_REQUEST, refused.failure());
+        assertFalse(Files.exists(project.resolve("long folder name/snapshot")));
+    }
+
+    @Test
+    void aWorkspaceReachedThroughAJunctionIntoTheProjectIsRefused(@TempDir Path temp) throws IOException, InterruptedException {
+        Path project = project(temp);
+        Path alias = temp.resolve("alias");
+        Process junction = new ProcessBuilder("cmd", "/c", "mklink", "/J", alias.toString(), project.toString())
+                .redirectErrorStream(true).start();
+        junction.getInputStream().readAllBytes();
+        assumeTrue(junction.waitFor() == 0, "this machine does not allow creating a junction");
+
+        ImportException refused = assertThrows(
+                ImportException.class, () -> ProjectSnapshot.create(project, alias.resolve("work/snapshot"), ImportProgress.SILENT));
+
+        assertEquals(ImportException.Failure.INVALID_REQUEST, refused.failure());
+        assertFalse(Files.exists(project.resolve("work")));
+    }
+
     @Test
     void aLinkIsReportedAndNotFollowed(@TempDir Path temp) throws IOException, InterruptedException {
         Path project = project(temp);

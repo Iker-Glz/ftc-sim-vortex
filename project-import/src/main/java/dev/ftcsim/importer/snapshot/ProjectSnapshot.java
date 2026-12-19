@@ -40,9 +40,22 @@ public final class ProjectSnapshot {
 
     private ProjectSnapshot() {}
 
+    /**
+     * The path written the way {@link Path#toRealPath} writes the project's, though it may not exist yet: its nearest
+     * existing folder made real, then the rest. Without it a short (8.3) name such as {@code RUNNER~1} or a junction
+     * would hide a workspace inside the project from the check in {@link #create}.
+     */
+    private static Path realPathOf(Path path) throws IOException {
+        Path existing = path;
+        while (existing != null && !Files.exists(existing)) {
+            existing = existing.getParent();
+        }
+        return existing == null ? path : existing.toRealPath().resolve(existing.relativize(path));
+    }
+
     public static Copy create(Path original, Path directory, ImportProgress progress) throws IOException {
         Path source = original.toRealPath();
-        Path target = directory.toAbsolutePath().normalize();
+        Path target = realPathOf(directory.toAbsolutePath().normalize());
         if (target.startsWith(source) || source.startsWith(target)) {
             throw new ImportException(
                     Failure.INVALID_REQUEST,
