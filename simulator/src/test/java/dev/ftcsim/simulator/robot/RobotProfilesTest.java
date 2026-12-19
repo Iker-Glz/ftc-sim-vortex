@@ -226,7 +226,7 @@ class RobotProfilesTest {
         assertEquals(0.70, launch.efficiency());
         assertEquals(new LaunchSpec.Hood("hood", 30.0, Math.toRadians(50.0), Math.toRadians(10.0)), launch.hood());
         assertEquals(new Vec3(-0.020, 0.0, 0.148), launch.muzzle());
-        assertEquals(List.of(Condition.atLeast("indexer", 20.0 * 3.7)), launch.active());
+        assertEquals(List.of(Condition.atMost("indexer", -20.0 * 3.7)), launch.active());
         assertEquals(turret.aim(), launch.turret());
         // 640 ticks a second of a 28-count motor, the team's target speed, sends a piece out at 5.7 m/s.
         assertEquals(5.7, 640.0 / 28.0 * 2 * Math.PI * 0.0567 * 0.70, 0.01);
@@ -248,12 +248,12 @@ class RobotProfilesTest {
                 storage.path());
         assertEquals(
                 List.of(
-                        new StorageSpec.Drive("Intake", 0.025 / 3.7, -1, 0.0, 0.24),
-                        new StorageSpec.Drive("indexer", 0.02 / 3.7, 1, 0.20, storage.lengthMeters())),
-                storage.drives(), "the team code reverses the intake motor, not the indexer");
+                        new StorageSpec.Drive("Intake", 0.025 / 3.7, 1, 0.0, 0.24),
+                        new StorageSpec.Drive("indexer", 0.02 / 3.7, -1, 0.20, storage.lengthMeters())),
+                storage.drives(), "the team code reverses the indexer motor, not the intake");
         assertEquals(
                 new CaptureSpec("front", "magazine", new Volume(new Vec3(0.225, 0.0, -0.124), new Vec3(0.05, 0.139, 0.05)),
-                        List.of(Condition.atMost("Intake", -10.0 * 3.7)), 0.06, 0.085),
+                        List.of(Condition.atLeast("Intake", 10.0 * 3.7)), 0.06, 0.085),
                 spec.captures().getFirst());
 
         assertEquals(List.of(new RobotSpec.DigitalSensor("laser", 173, 0, 0.1345, 0.083, -0.1186, -90.0, 0.12, false)), spec.digitalSensors());

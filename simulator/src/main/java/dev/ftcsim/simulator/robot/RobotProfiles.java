@@ -426,18 +426,20 @@ public final class RobotProfiles {
         StorageSpec storage = new StorageSpec(
                 STORAGE, VORTEX_CAPACITY, VORTEX_PATH,
                 List.of(
-                        new StorageSpec.Drive("Intake", 0.025 / intakeRatio, -1, 0.0, 0.24),
-                        new StorageSpec.Drive("indexer", 0.02 / indexerRatio, 1, 0.20, pathLength)),
+                        // The code sets the intake FORWARD and the indexer REVERSE (since the team's commit 84e92ea; the
+                        // other way round before), so positive power turns the intake and negative power the indexer inward.
+                        new StorageSpec.Drive("Intake", 0.025 / intakeRatio, 1, 0.0, 0.24),
+                        new StorageSpec.Drive("indexer", 0.02 / indexerRatio, -1, 0.20, pathLength)),
                 new StorageSpec.Turned(VORTEX_GATE_POINT, VORTEX_TURRET_AXIS_X, 0.0),
                 new StorageSpec.Gate(VORTEX_GATE_POINT, "Stopper", VORTEX_STOPPER_OPEN_RADIANS));
         // The front roller's wheels span 278 mm in the CAD (2" vectored wheels out to 139 mm either side of the middle, which
         // draw a piece in from there to the column), so it takes a piece whose centre is within 139 mm of the middle.
         CaptureSpec capture = new CaptureSpec(
                 INTAKE, STORAGE, new Volume(new Vec3(0.225, 0.0, -0.124), new Vec3(0.05, 0.139, 0.05)),
-                List.of(Condition.atMost("Intake", -10.0 * intakeRatio)), 0.06, 0.085);
+                List.of(Condition.atLeast("Intake", 10.0 * intakeRatio)), 0.06, 0.085);
         LaunchSpec launch = new LaunchSpec(
                 LAUNCHER, STORAGE,
-                List.of(Condition.atLeast("indexer", 20.0 * indexerRatio)),
+                List.of(Condition.atMost("indexer", -20.0 * indexerRatio)),
                 List.of(
                         new LaunchSpec.Wheel("S1", VORTEX_LAUNCH_RADIUS_M, -1),
                         new LaunchSpec.Wheel("S2", VORTEX_LAUNCH_RADIUS_M, -1)),
@@ -447,8 +449,8 @@ public final class RobotProfiles {
                 VORTEX_MUZZLE);
 
         Joints joints = new Joints(
-                "Intake", -1, intakeRatio,
-                "indexer", 1, indexerRatio,
+                "Intake", 1, intakeRatio,
+                "indexer", -1, indexerRatio,
                 "S1", -1, VORTEX_FLYWHEEL_RATIO,
                 List.of(
                         new ServoJoint(RobotJoint.HOOD, "hood", VORTEX_HOOD_RATIO, 0.0, VORTEX_HOOD_RANGE_RADIANS),
